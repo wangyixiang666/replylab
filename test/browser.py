@@ -249,9 +249,58 @@ def run():
         click('#next')
         assert 'lidar' in text('#caption')
         click('#captures')
+        click('#probe')
+        click('#trySlots')
+        assert page.url.endswith('#slots') and 'Needs review' in text('#logview')
+        assert 'ESRCH' in text('.slotOutcome') and 'T1 → T2' in text('.receipts')
+        assert 'OPEN' in text('.receipts') and 'Client 28678' in text('.slotIntro')
+        shot('slots-before')
+        click('#slotFix')
+        assert 'return NULL;' in text('#modal del') and 'MsgError(job->id, EBUSY)' in text('#modal ins')
+        shot('slots-fix')
+        click('#dismiss')
+        click('#logafter')
+        assert page.url.endswith('#slots/after')
+        page.reload()
+        assert 'Balanced' in text('#logview') and 'EBUSY' in text('.slotOutcome')
+        assert 'worker.c:13' in text('.receipts') and 'OPEN' not in text('.receipts')
+        shot('slots-after')
+        click('#theme')
+        shot('slots-light')
+        click('#theme')
+        click('#viewRecords')
+        assert 'DUPLICATE EBUSY' in text('#modal') and 'RLP1 5' in text('#modal')
+        with page.expect_download() as d:
+            click('#accept')
+        log=d.value.path().read_bytes()
+        with page.expect_download() as d:
+            click('#slotKit')
+        assert d.value.suggested_filename=='frame-slots.zip'
+        d.value.save_as(str(OUT/'slots.zip'))
+        with zipfile.ZipFile(OUT/'slots.zip') as kit:
+            assert kit.testzip() is None
+            assert kit.read('after.rlp')==log
+            assert kit.read('recording.txt')==(ROOT/'evidence/qnx/slots.txt').read_bytes()
+            for line in (ROOT/'evidence/qnx/slots-sha256.txt').read_text().splitlines():
+                digest,name=line.split()
+                assert hashlib.sha256(kit.read(name)).hexdigest()==digest
+        page.locator('#logFile').set_input_files([dict(name='local.rlp',mimeType='text/plain',buffer=log)])
+        page.locator('#handoffs').wait_for()
+        assert 'EBUSY' not in text('#logview')
+        click('#handoffs')
+        assert 'T2  ERROR worker.c:13' in text('#modal pre')
+        click('#dismiss')
+        click('#logbefore')
+        assert 'ESRCH' in text('.slotOutcome')
+        click('#runs')
+        click('#sourcePicker')
+        page.locator('#menu').get_by_text('Frame slots').click()
+        assert page.url.endswith('#slots')
+        click('#runs')
         click('#logafter')
         page.locator('#logFile').set_input_files(str(ROOT/'evidence'/'before.rlp'))
-        page.locator('#loglocal').wait_for()
+        page.locator('#loglocal.primary').wait_for()
+        assert text('.runPlatform')=='before.rlp'
         assert 'Incomplete capture' in text('#logview')
         click('#viewRecords')
         assert 'RLP1' in text('#modal')
@@ -368,10 +417,20 @@ def run():
             click('#guestLog')
             assert page.evaluate('document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1')
             click('#dismiss')
+            page.goto((ROOT/'index.html').as_uri()+'#slots')
+            page.locator('#slotFix').wait_for()
+            click('#logafter')
+            assert page.evaluate('''()=>document.documentElement.scrollWidth<=innerWidth &&
+                [...document.querySelectorAll('.slotIntro,.slotOutcome,.splitThreads .receipt,.splitThreads .bridge')].every(el=>el.scrollWidth<=el.clientWidth+1)'''),('slots',w)
+            assert page.locator('.splitThreads .thread').last.is_visible()
+            if w in (390,1024):page.screenshot(path=str(OUT/f'slots-{w}.png'),full_page=True)
+            click('#slotFix')
+            assert page.evaluate('document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1'),('slotFix',w)
+            click('#dismiss')
             click('#home')
         assert errors==[],errors
         assert net==[],net
-        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lessons, pidin lab, paired C source hashes, serial bytes, twelve run logs and C hashes, QNX kit, raw import and incomplete evidence, six viewport sizes, no network requests')
+        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lessons, pidin lab, paired C source hashes, serial bytes, twelve run logs and C hashes, QNX kit, raw import and incomplete evidence, two-process frame slot kit, thread handoffs, six viewport sizes, no network requests')
         browser.close()
 
 if __name__=='__main__':

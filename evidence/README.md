@@ -6,6 +6,8 @@ The [serial excerpt](qnx/serial.txt) preserves the standalone pair, its thread s
 
 Run `node scripts/serial.js evidence/qnx/serial.txt` to check the excerpt without an SDK. The test suite also regenerates the [source digests](qnx/source-sha256.txt). [Repeat the QEMU experiment](../docs/serial.md) with a local SDP installation to check the result independently. These controlled runs show which requests completed. Failure rates and worst-case latencies remain unknown.
 
+The [frame slot recording](qnx/slots.txt) comes from a separate two-process QNX guest experiment. Run `node scripts/slots.js verify evidence/qnx/slots.txt` to check the worker handoffs and the duplicate request's outcome. The [build input hashes](qnx/slots-sha256.txt) cover the client, service, probe, guest script and boot recipe. [Run the example](../docs/slots.md) or [inspect the two recordings](https://wangyixiang666.github.io/replylab/#slots).
+
 ## Host environment
 
 The host checks used Windows with Node.js 24.16.0 and Chrome 159, plus Ubuntu 22.04 under WSL2 with GCC 11.4.0.

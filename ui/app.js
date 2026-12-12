@@ -427,12 +427,12 @@
     return !RSGuest||locked?'<span class="runPlatform">'+esc(label)+'</span>':
       btn(esc(label)+icon('chevron',15),'sourcePicker','runPlatform outline');
   }
-  function bindPicker(reopen) {
+  function bindPicker(reopen,additional=[]) {
     if(!$('sourcePicker'))return;
     $('sourcePicker').title='Change recording source';
     on('sourcePicker',()=>menu('sourcePicker',[RSGuest,hostRun].map(group=>[
       esc(group.study.platform),()=>{example=group;reopen()},example===group?'Selected':''
-    ])));
+    ]).concat(additional)));
   }
   function findOrders(which,data) {
     if(which==='local' && editing && $('editor').value!==item.src) {
@@ -460,16 +460,31 @@
       else safe(()=>{if(load(sample))replay()});
     });
   }
-  function captureView(which='before',offset=0) {
-    const data=which==='local'?captureInput.text:example.captures[which];
+  function inspectSlotFix() {
+    const code=RSSlots.files['worker.c'];
+    const body=code.slice(code.indexOf('    if (job->busy)'),code.indexOf('#endif'));
+    const [before,after]=body.split('#else');
+    modal('<h2>A busy slot still needs a reply</h2>'+
+      '<p>The receiver in <code>server.c</code> hands the receive ID to a worker. Returning from that worker leaves the second MsgSend waiting.</p>'+
+      '<pre class="records slotCode">  '+esc(before.split('#ifdef')[0].trim())+'\n'+
+      '<del>−     '+esc(before.trim().split('\n').pop().trim())+'</del>\n'+
+      '<ins>+     '+esc(after.trim())+'</ins>\n  }</pre>'+
+      '<p>In <code>worker.c</code>, MsgError returns the reason to the caller. The probe records ERROR when the call succeeds. The client reports EBUSY in its own output.</p>',
+      ['Download C kit',downloadSlots]);
+  }
+  function downloadSlots(){download(RSKit.slots(),'frame-slots.zip')}
+  function captureView(which='before',offset=0,slots=false) {
+    const run=slots && which!=='local'?RSSlots.runs[which]:null;
+    const data=which==='local'?captureInput.text:run?run.log:example.captures[which];
     let r;
     try{r=RSAudit.audit(data)}catch(e){modal('<h2>Could not read capture</h2><p>'+esc(e.message)+'</p>');return}
     stop();hidden('bench',true);hidden('lab',true);hidden('logview',false);
     $('captures').classList.add('active');$('home').classList.remove('active');$('learn').classList.remove('active');
     const detail=r.status==='balanced'?'All recorded requests received a reply or an error.':
         !r.complete?'The log ends with incomplete evidence. An open ID alone cannot prove a hang.':'Review the open requests and failed calls at the session boundary.';
-    const source=which==='local'?captureInput.name:example.study.platform;
-    if(location.protocol!=='blob:') history.replaceState(null,'',exampleHash()+'captures');
+    const source=which==='local'?captureInput.name:run?RSSlots.platform:example.study.platform;
+    const hash=run?'#slots'+(which==='after'?'/after':''):exampleHash()+'captures';
+    if(location.protocol!=='blob:') history.replaceState(null,'',hash);
     const label=r.status==='balanced'?'Balanced':r.status==='unknown'?'Incomplete capture':'Needs review';
     const per=40, rows=r.rows.slice(offset,offset+per);
     const file=e=>esc(e.file)+':'+e.line;
@@ -481,33 +496,58 @@
         '<div><b>'+(ok?t.op:pulse?'No reply':esc(status.toUpperCase()))+'</b><code>'+(t?file(t):pulse?'expected':'check log')+'</code></div>'+
         '<div class="thread">T'+esc(q.thread)+(t&&t.thread!==q.thread?' → T'+esc(t.thread):'')+'</div></div>';
     }).join('');
-    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Reply ledger</h1><span class="badge '+(r.status==='balanced'?'good':'')+'">'+label+'</span></div><div class="btns logActions">'+btn(icon('layers')+'12 runs','runs','outline')+btn('Get probe','probe','outline')+btn(icon('folder')+'Open log','openLog','primary')+'<input type="file" hidden id="logFile"></div></div>'+
-      '<div class="ledger"><section><div class="logbar"><div class="btns">'+['before','after',...(captureInput?['local']:[])].map(k=>btn(k==='before'?'Before':k==='after'?'After':'My log','log'+k,k===which?'primary':'plain')).join('')+'</div>'+platformPicker(source,which==='local')+'</div>'+
+    const handoffs=r.rows.filter(row=>row.settle && row.receive.thread!==row.settle.thread);
+    const actions=run?btn(icon('layers')+'Pairing','runs','outline')+btn(icon('down')+'Get C kit','slotKit','outline'):
+      btn(icon('layers')+'12 runs','runs','outline')+btn('Get probe','probe','outline');
+    const intro=run?'<div class="slotIntro"><img src="'+RSArtwork.camera+'" alt=""><div><strong>One client requests frame slot 7 twice.</strong>'+
+      '<span>Client '+run.client+' → Server '+run.server+'</span></div></div>':'';
+    const outcome=run?'<div class="slotOutcome '+(r.open?'dropped':'')+'"><b>'+run.result+'</b>'+
+      (r.open?'The worker dropped the second request. Only channel teardown released the client.':
+        'The worker rejected the duplicate with MsgError. The client received the reason directly.')+'</div>':
+      '<div class="logfoot">'+esc(detail)+(r.problems.length?' '+esc(r.problems[0].reason)+'.':'')+'</div>';
+    const inspect=run?btn(icon('code')+'Inspect fix','slotFix','primary'):handoffs.length?
+      btn(icon('swap')+'Thread handoffs','handoffs','primary'):btn(icon('layers')+'Find orders','findOrders','primary');
+    $('logview').innerHTML='<div class="top"><div class="choose"><h1>'+(run?'Frame slots':'Reply ledger')+'</h1><span class="badge '+(r.status==='balanced'?'good':'')+'">'+label+'</span></div><div class="btns logActions">'+actions+btn(icon('folder')+'Open log','openLog','primary')+'<input type="file" hidden id="logFile"></div></div>'+
+      '<div class="ledger'+(run||handoffs.length?' splitThreads':'')+'"><section><div class="logbar"><div class="btns">'+['before','after',...(captureInput?['local']:[])].map(k=>btn(k==='before'?'Before':k==='after'?'After':'My log','log'+k,k===which?'primary':'plain')).join('')+'</div>'+platformPicker(source,which==='local'||!!run)+'</div>'+intro+
       '<div class="receipts">'+(cards||'<p>Empty session</p>')+'</div>'+
       (r.rows.length>per?'<div class="btns">'+btn('Previous','earlier')+(offset+1)+' – '+(offset+rows.length)+btn('Next','later')+'</div>':'')+
-      '<div class="logfoot">'+esc(detail)+(r.problems.length?' '+esc(r.problems[0].reason)+'.':'')+'</div></section>'+
+      outcome+'</section>'+
       '<aside><h2>Recorded calls</h2>'+[[r.received,'Requests'],[r.settled,'Settled'],[r.pulses,'Pulses'],[r.open,'Open IDs'],[r.errors,'Call errors']].map(([x,k])=>'<div><span>'+k+'</span><b>'+x+'</b></div>').join('')+
-      btn(icon('layers')+'Find orders','findOrders','primary')+btn('View records','viewRecords','plain')+'</aside></div>';
-    on('runs',()=>studyView());
-    bindPicker(()=>captureView(which));
-    on('findOrders',()=>findOrders(which,data));
-    on('logbefore',()=>captureView('before'));on('logafter',()=>captureView('after'));
-    if(captureInput)on('loglocal',()=>captureView('local'));
+      inspect+btn('View records','viewRecords','plain')+'</aside></div>';
+    on('runs',()=>run?captureView():studyView());
+    bindPicker(()=>captureView(which),[null,['Frame slots',()=>captureView(which,0,true),'QNX']]);
+    if(run){
+      on('slotFix',inspectSlotFix);
+      on('slotKit',downloadSlots);
+    }else if(handoffs.length){
+      on('handoffs',()=>modal('<h2>Thread handoffs</h2><p>These receive IDs have a response on another thread in the same process. Showing '+Math.min(40,handoffs.length)+' of '+handoffs.length+'.</p>'+
+        '<pre class="records">'+handoffs.slice(0,40).map(({receive:q,settle:t})=>
+          'rcvid '+q.id+'\nT'+q.thread+'  '+q.op+' '+file(q)+'\nT'+t.thread+'  '+t.op+' '+file(t)).join('\n\n')+'</pre>'));
+    }else on('findOrders',()=>findOrders(which,data));
+    on('logbefore',()=>captureView('before',0,slots));on('logafter',()=>captureView('after',0,slots));
+    if(captureInput)on('loglocal',()=>captureView('local',0,slots));
     if($('earlier')){
       $('earlier').disabled=!offset;$('later').disabled=offset+per>=r.rows.length;
-      on('earlier',()=>captureView(which,offset-per));on('later',()=>captureView(which,offset+per));
+      on('earlier',()=>captureView(which,offset-per,slots));on('later',()=>captureView(which,offset+per,slots));
     }
-    on('probe',()=>modal('<h2>Trace an existing C service</h2><p>Include <code>replylab_probe.h</code> after system headers in each unit that calls MsgReceive, MsgReply or MsgError. Define <code>REPLYLAB_IMPLEMENTATION</code> before the include in exactly one unit.</p>'+
-      '<p>Call <code>replylab_begin()</code> before the workers start and <code>replylab_end()</code> after they finish. Redirect standard error to a file. Open one session here.</p><p>This debug probe adds synchronous logging overhead. It records receive IDs, call sites, process and thread IDs, and monotonic time. Message contents stay out of the log.</p>',
-      ['Download header',()=>download(RSNative.probe,'replylab_probe.h')]));
-    on('viewRecords',()=>modal('<h2>'+esc(source)+'</h2><pre class="records">'+esc(data.slice(0,6000))+'</pre>', ['Save log',()=>download(data,which+'.rlp')]));
+    if(!run)on('probe',()=>{
+      modal('<h2>Trace an existing C service</h2><p>Include <code>replylab_probe.h</code> after system headers in each unit that calls MsgReceive, MsgReply or MsgError. Define <code>REPLYLAB_IMPLEMENTATION</code> before the include in exactly one unit.</p>'+
+        '<p>Call <code>replylab_begin()</code> before the workers start and <code>replylab_end()</code> after they finish. Redirect standard error to a file. Open one session here.</p>'+
+        btn('Explore a two-process QNX service '+icon('arrow'),'trySlots','outline')+
+        '<p>This debug probe adds synchronous logging overhead. It records receive IDs, call sites, process and thread IDs, and monotonic time. Message contents stay out of the log.</p>',
+        ['Download header',()=>download(RSNative.probe,'replylab_probe.h')]);
+      on('trySlots',()=>{$('modal').close();captureView('before',0,true)});
+    });
+    on('viewRecords',()=>modal('<h2>'+esc(source)+'</h2>'+
+      (run?'<h3>Client output</h3><pre class="records">'+esc(run.output)+'</pre><h3>Server probe</h3>':'')+
+      '<pre class="records">'+esc(data.slice(0,6000))+'</pre>', ['Save log',()=>download(data,which+'.rlp')]));
     on('openLog',()=>$('logFile').click());
     $('logFile').onchange=async e=>{
       const file=e.target.files[0];if(!file)return;
       if(file.size>16777216){note('Use a capture under 16 MiB.');return}
       const local={name:file.name,text:await file.text()};
       try{RSAudit.audit(local.text)}catch(err){note(err.message);e.target.value='';return}
-      captureInput=local;captureView('local');
+      captureInput=local;captureView('local',0,slots);
     };
   }
   on('captures',()=>captureView(captureInput?'local':'before'));
@@ -807,6 +847,7 @@
   });
   function openSection(hash) {
     hidden('menu',true);
+    if(/^#slots(?:\/after)?$/.test(hash))return captureView(hash==='#slots'?'before':'after',0,true);
     if(hash==='#codelab'||hash.startsWith('#codelab/')){
       const chapterId=chapters.indexOf(hash.slice('#codelab/'.length));
       return lesson(Math.max(0,chapterId));

@@ -500,3 +500,25 @@ button:focus-visible{outline-color:var(--accent)}
 }
 @media(max-width:600px){#theme{width:28px;min-height:32px;padding:0}.tools{gap:2px}}
 @media(max-width:376px){#openFile{font-size:11.5px;padding:0 4px}.tools #export{padding:0 6px}}
+.slotIntro,.slotOutcome{display:flex;align-items:center;gap:17px;line-height:1.5}
+.slotIntro{margin-top:23px}
+.slotIntro img{width:74px;height:66px;object-fit:contain;filter:drop-shadow(0 7px 6px #05101b26)}
+.slotIntro strong{font-size:clamp(17px,1.35vw,21px);letter-spacing:-.45px}
+.slotIntro span{display:block;margin-top:5px;color:var(--sub);font:14px/1.5 var(--mono)}
+.slotOutcome{font-size:15px;color:var(--sub);margin-top:22px}
+.slotOutcome b{font:600 15px var(--mono);color:var(--green);background:var(--positive);border-radius:8px;padding:10px 13px}
+.slotOutcome.dropped b{background:var(--negative);color:var(--red)}
+.slotCode{white-space:pre-wrap;overflow-wrap:anywhere}
+.slotCode del{color:var(--pink)}.slotCode ins{color:var(--mint);text-decoration:none}
+#trySlots{margin-bottom:18px;height:auto;padding-block:10px}
+@media(max-width:670px){
+ .slotIntro img{width:54px;height:55px}
+ .slotIntro,.slotOutcome{gap:10px;align-items:flex-start}
+ .slotIntro span{font-size:12px}
+ .slotOutcome{font-size:14px}
+ .slotOutcome b{font-size:13px;padding:7px}
+ .splitThreads .receipt{grid-template-columns:1fr 1fr auto;gap:7px 6px;padding:15px}
+ .splitThreads .thread{display:block;font-size:12px}
+ .splitThreads .bridge{order:1;grid-column:1/-1;margin-top:4px}
+ .splitThreads .bridge span{font-size:12px;padding:2px 5px}
+}

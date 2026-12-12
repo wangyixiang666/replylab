@@ -67,6 +67,8 @@
       'LICENSE': RSNative.license
     });
   };
+  window.RSKit.slots = () => zip({...RSSlots.files, 'recording.txt':RSSlots.recording,
+    'before.rlp':RSSlots.runs.before.log, 'after.rlp':RSSlots.runs.after.log});
   window.RSKit.study = function (original) {
     const fixed = ReplyLab.parse(original.fix.code);
     const files = {

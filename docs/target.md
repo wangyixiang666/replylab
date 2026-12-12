@@ -86,6 +86,8 @@ A log with a missing END marker is **unknown**. A closed stream with open reques
 
 ## Add the probe to an existing C service
 
+[Follow a request across two C files](slots.md) in a working example. Compare the [QNX recording](https://wangyixiang666.github.io/replylab/#slots) with the output of a separate client, then download the source kit. Open a local probe log and choose **Thread handoffs** when a different thread answered a recorded receive.
+
 The [recording header](../native/replylab_probe.h) is independent of the C fragment parser. In each participating translation unit, include it after platform headers and before the instrumented calls. Define REPLYLAB_IMPLEMENTATION in exactly one translation unit.
 
 ```c

@@ -30,6 +30,10 @@ Each cell links to the recorded events, a model replay and the exact C sources. 
 
 **Bring your own results.** In the table, select **Repeat → Download QNX kit**. Build the twelve programs with QNX SDP 8.0 and run the included shell script on a QNX 8.0 x86-64 target. Select the 14 files from its `records` folder together. ReplyLab checks sender order, replies, client returns and process exits locally. If a run differs, inspect that log before drawing a conclusion.
 
+## Trace a service across threads
+
+[A camera client asks for the same slot twice.](https://wangyixiang666.github.io/replylab/#slots) Its second request reaches a worker in another source file. Before the fix the caller gets `ESRCH` only when the server destroys the channel. [After the fix](https://wangyixiang666.github.io/replylab/#slots/after) the worker sends `EBUSY` directly. Choose **Inspect fix** to see the C change or **Get C kit** to [repeat the two-process experiment](docs/slots.md) on QNX 8.0. The separate client uses no ReplyLab headers.
+
 ## What runs where
 
 | Component | Runtime | Purpose |
@@ -40,7 +44,7 @@ Each cell links to the recorded events, a model replay and the exact C sources. 
 | Recording header | QNX 8.0 C service | Instrument direct MsgReceive, MsgReply and MsgError calls in an existing codebase |
 | Exported experiment | QNX SDP 8.0, x86-64 QNX OS target | Exercise the real kernel calls with a generated pthread driver |
 
-We built 14 C programs with QNX SDP 8.0 `qcc` for x86-64 and ran them in a two-CPU QNX guest. The six arrival orders exercise kernel IPC. The 104 schedules below belong to the bounded host model and compiled Linux oracle. This repository contains only project code, assets and results. The SDK and boot image stay on the developer’s machine.
+For sensor pairing, we built 14 C programs with QNX SDP 8.0 `qcc` for x86-64 and ran them in a two-CPU QNX guest. The frame slot experiment adds a separate client and two server builds. The six arrival orders exercise kernel IPC. The 104 schedules below belong to the bounded host model and compiled Linux oracle. This repository contains only project code, assets and results. The SDK and boot image stay on the developer’s machine.
 
 ## CLI and build
 
