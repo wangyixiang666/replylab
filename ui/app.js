@@ -44,12 +44,12 @@
     $('toast').textContent=msg; hidden('toast',false); clearTimeout(toastTimer);
     toastTimer=setTimeout(()=>hidden('toast',true),3400);
   }
-  function modal(body, action) {
+  function modal(body, action, {keepOpen=false}={}) {
     const m=$('modal');
     m.innerHTML=body+'<div class="btns">'+btn(action?'Cancel':'Close','dismiss',action?'outline':'primary')+
       (action?btn(action[0],'accept','primary'):'')+'</div>';
     on('dismiss',()=>m.close());
-    if(action) on('accept',()=>{m.close(); action[1]()});
+    if(action) on('accept',()=>{if(!keepOpen)m.close();action[1]()});
     m.showModal();
   }
   function safe(fn) {
@@ -496,10 +496,56 @@
     };
   }
   on('captures',()=>captureView(captureInput?'local':'before'));
+  let importedStudy=null;
+  function repeatStudy(original) {
+    modal('<h2>Repeat all six orders</h2>'+
+      '<p>Build the twelve C programs with QNX SDP 8.0. Copy the executables and <code>run-study.sh</code> to a QNX 8.0 x86-64 test target.</p>'+
+      '<pre class="records">chmod +x [1-6]-before [1-6]-after\nsh run-study.sh</pre>'+
+      btn(icon('down')+'Download QNX kit','getStudyKit','outline')+
+      '<h3>Check the results</h3><p>Select all 14 files inside <code>records</code> together. ReplyLab checks each process against its predicted order and outcome. All files stay on this device.</p>'+
+      '<input hidden multiple type="file" id="studyInput"><div id="importProblem" role="alert"></div>',
+      ['Choose files',()=>$('studyInput').click()],{keepOpen:true});
+    on('getStudyKit',()=>download(RSKit.study(original),'replylab-six-orders.zip'));
+    const input=$('studyInput'), dialog=$('modal');
+    input.onchange=async ()=>{
+      const files=[...input.files];
+      input.value='';
+      if(!files.length)return;
+      const expected=['platform.txt','status.txt',...RSStudy.records.map(r=>r.name+'.rlp')];
+      const content=new Map();
+      $('importProblem').replaceChildren();
+      $('accept').disabled=true;
+      try {
+        const names=new Set(files.map(f=>f.name));
+        const missing=expected.find(name=>!names.has(name));
+        if(missing)throw Error('Missing '+missing+'. Select all 14 files together.');
+        if(files.length!==expected.length)throw Error('Select just the two text files and twelve logs from one run.');
+        if(files.some(f=>f.size>65536))throw Error('Each study log must fit within 64 KiB.');
+        await Promise.all(files.map(async f=>content.set(f.name,await f.text())));
+        if(!dialog.open || !input.isConnected)return;
+        const report=RSVerify.readRecords(RSStudy.records,name=>content.get(name));
+        importedStudy=report;
+        dialog.close();
+        studyView();
+        note('12 of 12 records agree with the model.');
+      } catch(err) {
+        if(!dialog.open || !input.isConnected)return;
+        $('importProblem').innerHTML='<p>'+esc(err.message)+'</p>';
+        if(err.run){
+          const filename=err.run+'.rlp';
+          $('importProblem').insertAdjacentHTML('beforeend',btn('Inspect '+esc(filename),'inspectRun','outline'));
+          on('inspectRun',()=>modal('<h2>'+esc(filename)+'</h2><pre class="records">'+esc(content.get(filename))+'</pre>'));
+        }
+      } finally {
+        if(input.isConnected)$('accept').disabled=false;
+      }
+    };
+  }
   function studyView(selected=2) {
     stop();hidden('bench',true);hidden('lab',true);hidden('logview',false);
     $('captures').classList.add('active');$('home').classList.remove('active');$('learn').classList.remove('active');
-    const {records,platform}=RSStudy;
+    const study=importedStudy || RSStudy;
+    const {records}=study, platform=(importedStudy?'From files · ':'')+study.platform;
     const pair=sampleBy('pair'), original=R.analyze(pair.src);
     const patched={...pair,label:'Sensor pairing · repaired',file:'patched.slice.c',src:original.fix.code};
     const left=records.filter((_,i)=>!(i%2));
@@ -513,19 +559,24 @@
     const rows=left.map(({order},i)=>'<div class="studyRow"><div class="runOrder">'+
       order.map(actor).join(icon('arrow',16))+'</div>'+cell(i*2)+cell(i*2+1)+'</div>').join('');
     $('logview').innerHTML='<div class="top"><div class="choose"><h1>Six arrival orders</h1><span class="runPlatform">'+esc(platform)+'</span></div>'+
-      '<div class="btns">'+btn('Reply ledger','ledgerBack','outline')+btn(icon('down')+'All records','studyFile','primary')+'</div></div>'+
+      '<div class="btns logActions">'+btn('Reply ledger','ledgerBack','outline')+
+      btn(importedStudy?'Use sample':'Repeat','repeatStudy','outline')+btn(icon('down')+'All records','studyFile','primary')+'</div></div>'+
       '<div class="study"><section class="panel flow"><div class="studyRow studyTitles"><h2>Completed runs</h2>'+
       ['Before','After'].map((name,i)=>'<div>'+name+'<b>'+count(i)+'<span> / 6</span></b></div>').join('')+'</div>'+
       rows+'</section><section class="panel runDetail" id="runDetail" aria-live="polite"></section></div>';
     on('ledgerBack',()=>captureView(captureInput?'local':'before'));
-    on('studyFile',()=>download(JSON.stringify(RSStudy,null,2)+'\n','study.json'));
+    on('repeatStudy',()=>{
+      if(importedStudy){importedStudy=null;studyView()}
+      else repeatStudy(original);
+    });
+    on('studyFile',()=>download(JSON.stringify(study,null,2)+'\n','study.json'));
     function choose(i) {
       const row=records[i], n=Math.floor(i/2), fixed=!!(i%2), stage=fixed?'After':'Before';
       const log=RSAudit.audit(row.log), model=original.orders.rows[n];
       const title=log.open?'Two requests still open':'Both clients got a reply';
       const explanation=log.open?'The watchdog stopped the process after five seconds. Neither sender returned.':
         'Both sends returned zero. All four tasks finished.';
-      if(location.protocol!=='blob:') history.replaceState(null,'','#runs/'+row.name);
+      if(location.protocol!=='blob:') history.replaceState(null,'',importedStudy?'#captures':'#runs/'+row.name);
       $('logview').querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.run===i)));
       const each=log.rows.map(({receive:q,settle:t},k)=>{
         const pulse=q.op==='PULSE', label=pulse?'Pulse':t?'Replied':'Open';

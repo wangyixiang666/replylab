@@ -447,6 +447,9 @@ button:focus-visible{outline-color:var(--accent)}
 .flow button:focus-visible{outline-color:#b3f6ff}
 #listing .line em{color:var(--faint)}
 .runDetail .btns{margin-top:auto}
+#importProblem:not(:empty){margin-block:16px}
+#importProblem p{font-weight:650;color:var(--red);margin-bottom:10px}
+#getStudyKit{margin:0 0 6px}
 #listing .line.fault>span,#listing .line.ok>span{font-weight:700}
 #listing .line.active em,#listing .line.ok em,#listing .line.fault em{color:var(--ink)}
 #seek{background:linear-gradient(to right,var(--mint) var(--done),#384c61 var(--done))}

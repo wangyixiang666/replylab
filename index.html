@@ -574,6 +574,9 @@ button:focus-visible{outline-color:var(--accent)}
 .flow button:focus-visible{outline-color:#b3f6ff}
 #listing .line em{color:var(--faint)}
 .runDetail .btns{margin-top:auto}
+#importProblem:not(:empty){margin-block:16px}
+#importProblem p{font-weight:650;color:var(--red);margin-bottom:10px}
+#getStudyKit{margin:0 0 6px}
 #listing .line.fault>span,#listing .line.ok>span{font-weight:700}
 #listing .line.active em,#listing .line.ok em,#listing .line.fault em{color:var(--ink)}
 #seek{background:linear-gradient(to right,var(--mint) var(--done),#384c61 var(--done))}
@@ -643,6 +646,7 @@ globalThis.RSSamples=[{"key":"pair","label":"Sensor pairing","file":"pair.c","sr
 globalThis.RSCaptures={"before":"# ReplyLab Linux pthread test double. Normalized PID, TIDs, time origin.\nRLP1 1 1 1 0 BEGIN 0 0 -\nRLP1 2 1 2 404118 RECV 1 21 slice.c\nRLP1 3 1 2 694577 PULSE 0 21 slice.c\nRLP1 4 1 2 947077 RECV 2 21 slice.c\nRL watchdog expired\n","after":"# ReplyLab Linux pthread test double. Normalized PID, TIDs, time origin.\nRLP1 1 1 1 0 BEGIN 0 0 -\nRLP1 2 1 2 301652 RECV 1 21 slice.c\nRLP1 3 1 2 614621 PULSE 0 21 slice.c\nRLP1 4 1 2 851895 RECV 2 21 slice.c\nRLP1 5 1 2 960033 REPLY 1 28 slice.c\nRLP1 6 1 2 1105101 REPLY 2 29 slice.c\nRLP1 7 1 1 1868039 END 0 0 -\n"};
 globalThis.RSStudy={"format":"replylab/order-study/1","platform":"Linux pthread test double","records":[{"name":"1-before","order":["camera","lidar","timer"],"prediction":"ok","sourceHash":"490e8c6b6d87426925bba4c2f07c046b9e67ee6d9ddcbce783663a9a2cdf24db","exit":0,"pid":"1","log":"RLP1 1 1 1 0 BEGIN 0 0 -\nRL 0 6 send 1\nRLP1 2 1 2 396538 RECV 1 21 slice.c\nRL 1 10 send 1\nRLP1 3 1 2 620406 RECV 2 21 slice.c\nRLP1 4 1 2 698109 REPLY 1 29 slice.c\nRLP1 5 1 2 777748 REPLY 2 30 slice.c\nRL 0 6 return 0\nRL 0 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 6 1 2 1694389 PULSE 0 21 slice.c\nRL 3 0 done 0\nRLP1 7 1 1 1894347 END 0 0 -\n"},{"name":"1-after","order":["camera","lidar","timer"],"prediction":"ok","sourceHash":"f10d621799369cde4a5e4607a9877a9b07c8e6b10b5477309489813dd7375a0d","exit":0,"pid":"2","log":"RLP1 1 2 1 0 BEGIN 0 0 -\nRL 0 6 send 1\nRLP1 2 2 2 312138 RECV 1 21 slice.c\nRL 1 10 send 1\nRLP1 3 2 2 523602 RECV 2 21 slice.c\nRLP1 4 2 2 606145 REPLY 1 28 slice.c\nRLP1 5 2 2 679467 REPLY 2 29 slice.c\nRL 0 6 return 0\nRL 0 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 6 2 2 1276224 PULSE 0 21 slice.c\nRL 3 0 done 0\nRLP1 7 2 1 1445695 END 0 0 -\n"},{"name":"2-before","order":["camera","timer","lidar"],"prediction":"RL01","sourceHash":"9213038323b77cdc0edab29aedeaf8c83403367da15cf1fc91c0e77f48c08da9","exit":124,"pid":"3","log":"RLP1 1 3 1 0 BEGIN 0 0 -\nRL 0 6 send 1\nRLP1 2 3 2 504086 RECV 1 21 slice.c\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 3 3 2 1007727 PULSE 0 21 slice.c\nRL 1 10 send 1\nRLP1 4 3 2 1221918 RECV 2 21 slice.c\nRL 3 0 done 0\nRL watchdog expired\n"},{"name":"2-after","order":["camera","timer","lidar"],"prediction":"ok","sourceHash":"d81f33b65729286f102d518cd7356cee56341d726e27f3d0f72dcfc7d85b7aa6","exit":0,"pid":"4","log":"RLP1 1 4 1 0 BEGIN 0 0 -\nRL 0 6 send 1\nRLP1 2 4 2 279210 RECV 1 21 slice.c\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 3 4 2 929442 PULSE 0 21 slice.c\nRL 1 10 send 1\nRLP1 4 4 2 1137071 RECV 2 21 slice.c\nRLP1 5 4 2 1221040 REPLY 1 28 slice.c\nRLP1 6 4 2 1291055 REPLY 2 29 slice.c\nRL 3 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 7 4 1 1818630 END 0 0 -\n"},{"name":"3-before","order":["lidar","camera","timer"],"prediction":"ok","sourceHash":"523e9795cd48954376a19901c8a23f8672a0d06459184ed619f4a5e9043b77b9","exit":0,"pid":"5","log":"RLP1 1 5 1 0 BEGIN 0 0 -\nRL 1 10 send 1\nRLP1 2 5 2 300015 RECV 1 21 slice.c\nRL 0 6 send 1\nRLP1 3 5 2 473164 RECV 2 21 slice.c\nRLP1 4 5 2 540004 REPLY 1 29 slice.c\nRLP1 5 5 2 602041 REPLY 2 30 slice.c\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 6 5 2 1138697 PULSE 0 21 slice.c\nRL 3 0 done 0\nRLP1 7 5 1 1296319 END 0 0 -\n"},{"name":"3-after","order":["lidar","camera","timer"],"prediction":"ok","sourceHash":"361345e986acdc445f5c39361200613ae0681233be856db5d1bc36c657425eb1","exit":0,"pid":"6","log":"RLP1 1 6 1 0 BEGIN 0 0 -\nRL 1 10 send 1\nRLP1 2 6 2 312706 RECV 1 21 slice.c\nRL 0 6 send 1\nRLP1 3 6 2 536211 RECV 2 21 slice.c\nRLP1 4 6 2 655259 REPLY 1 28 slice.c\nRLP1 5 6 2 752132 REPLY 2 29 slice.c\nRL 1 10 return 0\nRL 1 0 done 0\nRL 2 14 pulse 1\nRL 2 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 6 6 2 1360252 PULSE 0 21 slice.c\nRL 3 0 done 0\nRLP1 7 6 1 1504768 END 0 0 -\n"},{"name":"4-before","order":["lidar","timer","camera"],"prediction":"RL01","sourceHash":"db8244de3ca269ddef010e5bb4b6eb040357dae238f9bec7d00d6e4ae555ab7a","exit":124,"pid":"7","log":"RLP1 1 7 1 0 BEGIN 0 0 -\nRL 1 10 send 1\nRLP1 2 7 2 408040 RECV 1 21 slice.c\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 3 7 2 757427 PULSE 0 21 slice.c\nRL 0 6 send 1\nRLP1 4 7 2 1140966 RECV 2 21 slice.c\nRL 3 0 done 0\nRL watchdog expired\n"},{"name":"4-after","order":["lidar","timer","camera"],"prediction":"ok","sourceHash":"43b387162e6d148a3c09d43045e03b7922266587ab60f71c7400bea1c8dd27f1","exit":0,"pid":"8","log":"RLP1 1 8 1 0 BEGIN 0 0 -\nRL 1 10 send 1\nRLP1 2 8 2 617267 RECV 1 21 slice.c\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 3 8 2 1132346 PULSE 0 21 slice.c\nRL 0 6 send 1\nRLP1 4 8 2 1423160 RECV 2 21 slice.c\nRLP1 5 8 2 1503860 REPLY 1 28 slice.c\nRLP1 6 8 2 1601386 REPLY 2 29 slice.c\nRL 3 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRLP1 7 8 1 2286791 END 0 0 -\n"},{"name":"5-before","order":["timer","camera","lidar"],"prediction":"ok","sourceHash":"d742de3f4df474a407f65f801fbff9db8027700edb0bcbc1455542f1e45eeb4e","exit":0,"pid":"9","log":"RLP1 1 9 1 0 BEGIN 0 0 -\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 2 9 2 456710 PULSE 0 21 slice.c\nRL 0 6 send 1\nRLP1 3 9 2 688189 RECV 1 21 slice.c\nRL 1 10 send 1\nRLP1 4 9 2 894651 RECV 2 21 slice.c\nRLP1 5 9 2 969581 REPLY 1 29 slice.c\nRLP1 6 9 2 1072462 REPLY 2 30 slice.c\nRL 3 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 7 9 1 1552567 END 0 0 -\n"},{"name":"5-after","order":["timer","camera","lidar"],"prediction":"ok","sourceHash":"2185b91e99d1316d489661eae0681c94e3ae7cb447ea9371a0bf16d7e5301c79","exit":0,"pid":"10","log":"RLP1 1 10 1 0 BEGIN 0 0 -\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 2 10 2 409739 PULSE 0 21 slice.c\nRL 0 6 send 1\nRLP1 3 10 2 770475 RECV 1 21 slice.c\nRL 1 10 send 1\nRLP1 4 10 2 1038449 RECV 2 21 slice.c\nRLP1 5 10 2 1127592 REPLY 1 28 slice.c\nRLP1 6 10 2 1205629 REPLY 2 29 slice.c\nRL 3 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 7 10 1 1907546 END 0 0 -\n"},{"name":"6-before","order":["timer","lidar","camera"],"prediction":"ok","sourceHash":"95d5c312e7ce254bdbb104ca98a4212bc29ecabc7707724b3b62eeb65ee571c2","exit":0,"pid":"11","log":"RLP1 1 11 1 0 BEGIN 0 0 -\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 2 11 2 518059 PULSE 0 21 slice.c\nRL 1 10 send 1\nRLP1 3 11 2 894553 RECV 1 21 slice.c\nRL 0 6 send 1\nRLP1 4 11 2 1095681 RECV 2 21 slice.c\nRLP1 5 11 2 1185728 REPLY 1 29 slice.c\nRLP1 6 11 2 1262357 REPLY 2 30 slice.c\nRL 3 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRLP1 7 11 1 1747843 END 0 0 -\n"},{"name":"6-after","order":["timer","lidar","camera"],"prediction":"ok","sourceHash":"eaa72592cbf94bb2d1496dc55349b06948d7313b6359e8640a6a61ca46c24bb7","exit":0,"pid":"12","log":"RLP1 1 12 1 0 BEGIN 0 0 -\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 2 12 2 375197 PULSE 0 21 slice.c\nRL 1 10 send 1\nRLP1 3 12 2 586681 RECV 1 21 slice.c\nRL 0 6 send 1\nRLP1 4 12 2 743643 RECV 2 21 slice.c\nRLP1 5 12 2 803232 REPLY 1 28 slice.c\nRLP1 6 12 2 901468 REPLY 2 29 slice.c\nRL 3 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 7 12 1 1440908 END 0 0 -\n"}]};
 globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include \u003cerrno.h>\n#include \u003cstddef.h>\n#ifdef RL_HOST\n#include \"oracle.h\"\n#else\n#include \u003csys/neutrino.h>\n#include \u003cpthread.h>\n#include \u003cstdio.h>\n#include \u003cstdlib.h>\n#include \u003cunistd.h>\n#include \u003csignal.h>\n#include \u003cstdint.h>\n#endif\n\n#define CHANNEL(n) static int n##_ch, n##_co\n#define TASK(n) static void rl_body_##n(void)\n#endif\n","capture":"/* QNX 8.0 only. Gate producer admission in a single-channel, single-reader\n * litmus test. Advance only when the real MsgReceive returns. No sleeps. */\nstatic _Thread_local int rl_id;\nstatic pthread_mutex_t rl_lock = PTHREAD_MUTEX_INITIALIZER;\nstatic pthread_cond_t rl_change = PTHREAD_COND_INITIALIZER;\nstatic int rl_pos, rl_busy;\n\nstatic void rl_admit(void) {\n    pthread_mutex_lock(&rl_lock);\n    while (rl_pos \u003c rl_count && (rl_busy || rl_order[rl_pos] != rl_id))\n        pthread_cond_wait(&rl_change, &rl_lock);\n    if (rl_pos \u003c rl_count) rl_busy = 1;\n    pthread_mutex_unlock(&rl_lock);\n}\nstatic void rl_note(const char *op, int line, long long value) {\n    fprintf(stderr, \"RL %d %d %s %lld\\n\", rl_id, line, op, value);\n}\nstatic long rl_send(int c, const void *s, size_t n, void *r, size_t m, int line) {\n    rl_admit();\n    rl_note(\"send\", line, c);\n    errno = 0;\n    long rc = MsgSend(c, s, n, r, m);\n    int err = errno;\n    rl_note(\"return\", line, rc == -1 ? -err : rc);\n    return rc;\n}\nstatic int rl_pulse(int co, int priority, int code, long value, int line) {\n    rl_admit();\n    rl_note(\"pulse\", line, co);\n    if (MsgSendPulse(co, priority, code, value) == -1) { perror(\"MsgSendPulse\"); exit(2); }\n    return 0;\n}\nstatic void rl_after_receive(void) {\n    pthread_mutex_lock(&rl_lock);\n    if (rl_pos \u003c rl_count) {\n        rl_pos++;\n        rl_busy = 0;\n        pthread_cond_broadcast(&rl_change);\n    }\n    pthread_mutex_unlock(&rl_lock);\n}\n#define REPLYLAB_IMPLEMENTATION\n#define RLP_AFTER_RECEIVE rl_after_receive\n#define MsgSend(...) rl_send(__VA_ARGS__, __LINE__)\n#define MsgSendPulse(...) rl_pulse(__VA_ARGS__, __LINE__)\n","probe":"/* ReplyLab diagnostic probe for QNX 8.0.\n * In one C translation unit: #define REPLYLAB_IMPLEMENTATION\n * In every monitored C unit: include this file after the system headers.\n * Call replylab_begin() before starting work and replylab_end() after joins.\n * For lab tests only. Synchronous tracing perturbs timing. */\n#ifndef REPLYLAB_PROBE_H\n#define REPLYLAB_PROBE_H\n#include \u003csys/neutrino.h>\n#include \u003ctime.h>\n#include \u003cstdint.h>\n#include \u003cerrno.h>\n#include \u003cpthread.h>\n#include \u003cstdio.h>\n#include \u003cunistd.h>\n\nvoid replylab_begin(void);\nvoid replylab_end(void);\nrcvid_t rlp_take(int, void *, size_t, struct _msg_info *, const char *, int);\nint rlp_send_reply(rcvid_t, long, const void *, size_t, const char *, int);\nint rlp_send_error(rcvid_t, int, const char *, int);\n\n#ifdef REPLYLAB_IMPLEMENTATION\nstatic unsigned long long rlp_seq;\n\n/* stderr's stream lock orders completion records with later ID reuse.\n * Never hold the lock across MsgReceive. No client data is read or logged. */\nstatic void rlp_log(const char *op, long long value, const char *file, int line) {\n    struct timespec ts = {0, 0};\n    const char *base = file;\n    for (const char *c = file; *c; ++c)\n        if (*c == '/' || *c == '\\\\') base = c + 1;\n    (void)clock_gettime(CLOCK_MONOTONIC, &ts);\n    fprintf(stderr, \"RLP1 %llu %ld %llu %llu %s %lld %d %s\\n\",\n            ++rlp_seq, (long)getpid(), (unsigned long long)(uintptr_t)pthread_self(),\n            (unsigned long long)ts.tv_sec * 1000000000ULL + (unsigned long long)ts.tv_nsec,\n            op, value, line, base);\n}\nvoid replylab_begin(void) {\n    int e = errno;\n    flockfile(stderr);\n    rlp_seq = 0;\n    rlp_log(\"BEGIN\", 0, \"-\", 0);\n    funlockfile(stderr);\n    errno = e;\n}\nvoid replylab_end(void) {\n    int e = errno;\n    flockfile(stderr);\n    rlp_log(\"END\", 0, \"-\", 0);\n    funlockfile(stderr);\n    errno = e;\n}\nrcvid_t rlp_take(int ch, void *p, size_t n, struct _msg_info *info,\n                 const char *file, int line) {\n    rcvid_t id = MsgReceive(ch, p, n, info);\n    int e = errno;\n    flockfile(stderr);\n    if (id == -1) rlp_log(\"RECV_ERR\", e, file, line);\n    else rlp_log(id ? \"RECV\" : \"PULSE\", (long long)id, file, line);\n    funlockfile(stderr);\n#ifdef RLP_AFTER_RECEIVE\n    if (id != -1) RLP_AFTER_RECEIVE();\n#endif\n    errno = e;\n    return id;\n}\nint rlp_send_reply(rcvid_t id, long status, const void *p, size_t n,\n                   const char *file, int line) {\n    int old = errno;\n    flockfile(stderr);\n    errno = old;\n    int rc = MsgReply(id, status, p, n);\n    int e = errno;\n    rlp_log(rc == -1 ? \"REPLY_ERR\" : \"REPLY\", (long long)id, file, line);\n    funlockfile(stderr);\n    errno = e;\n    return rc;\n}\nint rlp_send_error(rcvid_t id, int error, const char *file, int line) {\n    int old = errno;\n    flockfile(stderr);\n    errno = old;\n    int rc = MsgError(id, error);\n    int e = errno;\n    rlp_log(rc == -1 ? \"ERROR_ERR\" : \"ERROR\", (long long)id, file, line);\n    funlockfile(stderr);\n    errno = e;\n    return rc;\n}\n#endif\n#define MsgReceive(...) rlp_take(__VA_ARGS__, __FILE__, __LINE__)\n#define MsgReply(...) rlp_send_reply(__VA_ARGS__, __FILE__, __LINE__)\n#define MsgError(...) rlp_send_error(__VA_ARGS__, __FILE__, __LINE__)\n#endif\n","license":"MIT License\n\nCopyright (c) 2026 ReplyLab contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"};
+globalThis.RSStudyKit={"build.sh":"#!/bin/sh\nset -eu\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 1-before 1-before.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 1-after 1-after.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 2-before 2-before.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 2-after 2-after.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 3-before 3-before.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 3-after 3-after.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 4-before 4-before.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 4-after 4-after.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 5-before 5-before.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 5-after 5-after.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 6-before 6-before.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 6-after 6-after.c\n","build.cmd":"@echo off\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 1-before 1-before.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 1-after 1-after.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 2-before 2-before.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 2-after 2-after.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 3-before 3-before.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 3-after 3-after.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 4-before 4-before.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 4-after 4-after.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 5-before 5-before.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 5-after 5-after.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 6-before 6-before.c || exit /b 1\r\nqcc -Vgcc_ntox86_64 -std=gnu11 -o 6-after 6-after.c || exit /b 1\r\n","run-study.sh":"#!/bin/sh\n# Run beside the twelve generated binaries. Each run has its own process,\n# five-second watchdog, log and exit status. Never overwrite an earlier set.\nset -eu\ncase \"$(uname -s)\" in\n    QNX)\n        version=$(uname -r)\n        arch=$(uname -p)\n        case \"$version/$arch\" in\n            8.0/x86_64|8.0.*/x86_64) ;;\n            *) echo \"Expected QNX 8.0 on x86_64.\" >&2; exit 2 ;;\n        esac\n        platform=\"QNX $version $arch\"\n        ;;\n    Linux)\n        if [ \"$#\" -ne 1 ] || [ \"$1\" != \"--test-double\" ]; then\n            echo \"Use the host command to build and run the Linux double.\" >&2\n            exit 2\n        fi\n        platform=\"Linux pthread test double\"\n        ;;\n    *) echo \"Unsupported test platform.\" >&2; exit 2 ;;\nesac\numask 077\nmkdir records\nprintf '%s\\n' \"$platform\" >records/platform.txt\nfor n in 1 2 3 4 5 6; do\n    for stage in before after; do\n        name=\"$n-$stage\"\n        \"./$name\" 2>\"records/$name.rlp\" &\n        pid=$!\n        code=0\n        wait \"$pid\" || code=$?\n        printf '%s %s %s\\n' \"$name\" \"$pid\" \"$code\" >>records/status.txt\n        printf '%-10s  exit %d\\n' \"$name\" \"$code\"\n    done\ndone\n","orders.txt":"1-before\tcamera -> lidar -> timer\tok\t490e8c6b6d87426925bba4c2f07c046b9e67ee6d9ddcbce783663a9a2cdf24db\n1-after\tcamera -> lidar -> timer\tok\tf10d621799369cde4a5e4607a9877a9b07c8e6b10b5477309489813dd7375a0d\n2-before\tcamera -> timer -> lidar\tRL01\t9213038323b77cdc0edab29aedeaf8c83403367da15cf1fc91c0e77f48c08da9\n2-after\tcamera -> timer -> lidar\tok\td81f33b65729286f102d518cd7356cee56341d726e27f3d0f72dcfc7d85b7aa6\n3-before\tlidar -> camera -> timer\tok\t523e9795cd48954376a19901c8a23f8672a0d06459184ed619f4a5e9043b77b9\n3-after\tlidar -> camera -> timer\tok\t361345e986acdc445f5c39361200613ae0681233be856db5d1bc36c657425eb1\n4-before\tlidar -> timer -> camera\tRL01\tdb8244de3ca269ddef010e5bb4b6eb040357dae238f9bec7d00d6e4ae555ab7a\n4-after\tlidar -> timer -> camera\tok\t43b387162e6d148a3c09d43045e03b7922266587ab60f71c7400bea1c8dd27f1\n5-before\ttimer -> camera -> lidar\tok\td742de3f4df474a407f65f801fbff9db8027700edb0bcbc1455542f1e45eeb4e\n5-after\ttimer -> camera -> lidar\tok\t2185b91e99d1316d489661eae0681c94e3ae7cb447ea9371a0bf16d7e5301c79\n6-before\ttimer -> lidar -> camera\tok\t95d5c312e7ce254bdbb104ca98a4212bc29ecabc7707724b3b62eeb65ee571c2\n6-after\ttimer -> lidar -> camera\tok\teaa72592cbf94bb2d1496dc55349b06948d7313b6359e8640a6a61ca46c24bb7\n"};
 /* A deliberately small C front end. Every accepted statement has semantics.
    Anything outside the fragment is an error, including unrecognised arguments. */
 (function (root, factory) {
@@ -1602,6 +1606,176 @@ globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include 
   return {align};
 });
 
+/* The CLI and offline workbench check the same recorded events. This
+   contract belongs only to the unmodified sensor pairing experiment. */
+(function(root, factory) {
+  if (typeof module !== 'undefined' && module.exports) {
+    const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../examples/pair.c'), 'utf8');
+    module.exports = factory(require('./checker'), require('./repair'), require('./audit'), require('./align'), source);
+  } else root.RSVerify = factory(root.ReplyLab, root.RSRepair, root.RSAudit, root.RSAlign,
+    root.RSSamples.find(s => s.key === 'pair').src);
+})(globalThis, function(checker, repair, auditor, alignment, source) {
+  'use strict';
+  const { parse } = checker, { analyze, orders } = repair;
+  const { audit } = auditor, { align } = alignment;
+  let models;
+  const host = 'Linux pthread test double';
+  const order = ['camera', 'timer', 'lidar'];
+  const scope = 'Checks consistency of the supplied records only. Platform, binary provenance and permanent blocking remain unproven.';
+  const normalize = text => text.replace(/\r\n/g, '\n').replace(/\n$/, '');
+
+  function check(ok, reason) {
+    if (!ok) throw new Error(reason);
+  }
+
+  function verifyRun(stage, pid, raw, requested = order) {
+    check(stage === 'before' || stage === 'after', 'Expected before or after.');
+    check(typeof pid === 'string' && /^[1-9]\d*$/.test(pid), 'Expected a positive PID string.');
+    if (!models) {
+      const sample = analyze(source);
+      models = { before: sample.p, after: parse(sample.fix.code) };
+    }
+    const model = models[stage];
+    const scenario = orders(model).rows.find(row => Array.isArray(requested) && requested.length === row.order.length &&
+      row.order.every((actor, i) => model.tasks[actor].name === requested[i]));
+    check(scenario, 'Expected one permutation of camera, timer and lidar.');
+    const success = scenario.id === 'ok';
+    check(success || scenario.id === 'RL01', 'Unexpected model outcome for the pairing experiment.');
+    const lines = normalize(raw).split('\n');
+    check(lines.at(-1) !== 'RL watchdog expired' || lines.includes('RL 3 0 done 0'),
+      'The watchdog fired before fusion was recorded as finished. The timeout alone is inconclusive.');
+    const log = audit(raw);
+    check(log.pid === pid, 'PID disagrees with status.txt.');
+    check(log.started && !log.problems.length && !log.errors, 'Invalid session, sequence, timestamp or IPC call.');
+    for (const line of lines) {
+      if (!line.startsWith('RLP1 ')) continue;
+      const [, , , tid, ns] = line.split(' ');
+      check(/^[1-9]\d*$/.test(tid) && BigInt(tid) <= 0xffffffffffffffffn && BigInt(ns) <= 0xffffffffffffffffn,
+        'Invalid probe thread ID or timestamp.');
+    }
+    check(log.received === 2 && log.pulses === 1 && log.settled === (success ? 2 : 0) &&
+      log.open === (success ? 0 : 2) && log.complete === success && log.status === (success ? 'balanced' : 'unknown'),
+      'Unexpected receives, settlements or capture boundaries.');
+
+    const calls = model.tasks.map(t => t.code.find(o => ['send', 'pulse', 'receive'].includes(o.op)));
+    const ids = log.rows.filter(r => r.receive.op === 'RECV').map(r => r.receive.id);
+    check(ids.every(id => BigInt(id) > 0n && BigInt(id) <= 9223372036854775807n) &&
+      ids[0] !== ids[1], 'Expected two distinct positive rcvid_t values.');
+    const alignment = align(model, raw);
+    const expected = alignment.matches.find(m => m.order.every((name, i) => name === requested[i]));
+    check(expected && expected.outcome === scenario.id &&
+      expected.extent === (success ? 'full' : 'prefix') && expected.matched === (success ? 5 : 2),
+      'Server records diverge from the pairing model.');
+
+    // A failing model stops at the reset. Check all three deliveries, including the unmodeled suffix.
+    const begin = /^RLP1 1 \d+ ([1-9]\d*) \d+ BEGIN 0 0 -$/.exec(lines[0]);
+    check(begin && begin[1] !== log.rows[0].receive.thread, 'Expected BEGIN from the driver and a separate receiver.');
+    check(log.rows.every(r => r.receive.file === 'slice.c' && r.receive.line === calls[3].line),
+      'Wrong receive location.');
+    const last = lines.at(-1);
+    check(success ? /^RLP1 7 \d+ \d+ \d+ END 0 0 -$/.test(last) && last.split(' ')[3] === begin[1]
+      : last === 'RL watchdog expired', 'Wrong final marker or driver thread.');
+
+    const connection = /^RL \d+ \d+ (?:send|pulse) ([1-9]\d*)$/.exec(lines[1])?.[1];
+    check(connection && Number(connection) <= 2147483647, 'Expected a producer admission on the shared connection.');
+    function at(record) {
+      const line = lines.indexOf(record);
+      check(line >= 0, 'Missing driver record "' + record + '".');
+      return line + 1; // audit() also uses one-based log lines.
+    }
+    function sequence(...positions) {
+      check(positions.every((n, i) => !i || positions[i - 1] < n), 'Driver and probe events are out of order.');
+    }
+    // Admission waits for the previous receive, independent of server replies and client completion.
+    let previous = 1;
+    for (const [i, actor] of scenario.order.entries()) {
+      const { line, op } = calls[actor];
+      const { receive, settle } = log.rows[i];
+      check(receive.op === (op === 'pulse' ? 'PULSE' : 'RECV'), 'Wrong delivery kind.');
+      const start = 'RL ' + actor + ' ' + line + ' ';
+      const admission = at(start + op + ' ' + connection);
+      const done = 'RL ' + actor + ' 0 done 0';
+      sequence(previous, admission, receive.logLine);
+      previous = receive.logLine;
+      if (op === 'pulse') sequence(admission, at(done));
+      // The probe holds stderr's lock across each reply. Clients may finish in either order.
+      else if (success) sequence(settle.logLine, at(start + 'return 0'), at(done));
+    }
+    const lastCall = Math.max(...log.rows.map(r => (r.settle || r.receive).logLine));
+    sequence(lastCall, at('RL 3 0 done 0'));
+    check(lines.length === (success ? 16 : 10), 'Unexpected extra output or duplicate records.');
+    return { pid, exit: success ? 0 : 124, audit: log.status, open: log.open, settled: log.settled,
+      successfulReturns: success ? 2 : 0, finishedTasks: success ? 4 : 2,
+      pulses: log.pulses, alignment: expected.extent, matched: expected.matched, events: alignment.events };
+  }
+
+  function verifyPair({ uname, status, before, after, threads }) {
+    const target = normalize(uname);
+    check(/^QNX 8\.0(?:\.\d+)* \S+ x86_64$/.test(target), 'Expected QNX 8.0 and processor x86_64 in uname.txt.');
+    const exits = /^before ([1-9]\d*) 124\nafter ([1-9]\d*) 0$/.exec(normalize(status));
+    check(exits, 'Expected both PIDs and exit codes 124 (before) and 0 (after) in status.txt.');
+    const result = { target, order, scope };
+    for (const [stage, pid, text] of [['before', exits[1], before], ['after', exits[2], after]]) {
+      try { result[stage] = verifyRun(stage, pid, text); }
+      catch (err) { throw new Error(stage + '.rlp: ' + err.message); }
+    }
+    // pidin availability, permissions and the sampling instant vary across target images.
+    const tids = new Set();
+    for (const line of (threads || '').split(/\r?\n/)) {
+      const [pid, tid, ...fields] = line.trim().split(/\s+/);
+      if (pid === exits[1] && /^\d+$/.test(tid) && fields.includes('REPLY')) tids.add(tid);
+    }
+    result.before.sampledReplyThreads = threads?.trim() ? tids.size : null;
+    return result;
+  }
+
+  // Preserve driver lines and real receive IDs. Remap process/thread identifiers
+  // and shift clock origins for a publishable snapshot. Raw files stay local.
+  function normalizeLog(log,pid,index) {
+    const tids = new Map();
+    let start;
+    return log.replace(/^RLP1 (\d+) (\d+) (\d+) (\d+) /gm,(_,seq,processID,thread,ns)=>{
+      check(processID===pid,'PID mismatch before normalization.');
+      if(!tids.has(thread)) tids.set(thread,tids.size+1);
+      start ??= BigInt(ns);
+      return ['RLP1',seq,index+1,tids.get(thread),BigInt(ns)-start,''].join(' ');
+    });
+  }
+
+  function checkPlatform(platform) {
+    check(typeof platform === 'string' && platform.length <= 64 &&
+      (platform === host || /^QNX 8\.0(?:\.\d+)* x86_64$/.test(platform)),
+      'Unsupported recorded platform.');
+  }
+
+  // Hashes identify the reference sources. Logs alone cannot authenticate the binaries.
+  function readRecords(plan, file) {
+    check(plan.length === 12, 'Expected a six-order experiment.');
+    const platform = file('platform.txt').trim();
+    checkPlatform(platform);
+    const status = file('status.txt').trim().split(/\r?\n/);
+    check(status.length === plan.length, 'Incomplete or duplicated status records.');
+    const records = plan.map(({ name, order, prediction, sourceHash }, index) => {
+      const stage = index % 2 ? 'after' : 'before';
+      const m = /^(\d+-(?:before|after)) ([1-9]\d*) (\d+)$/.exec(status[index]);
+      check(m && m[1] === name, 'Invalid status for ' + name + '.');
+      const raw = file(name + '.rlp').replace(/\r\n/g, '\n');
+      const exit = Number(m[3]);
+      try {
+        const observed = verifyRun(stage, m[2], raw, order);
+        check(observed.exit === exit, 'Exit status disagrees with the recorded events.');
+      } catch (e) {
+        const err = new Error(name + ': ' + e.message);
+        err.run = name;
+        throw err;
+      }
+      return { name, order, prediction, sourceHash, exit, pid: String(index + 1), log: normalizeLog(raw, m[2], index) };
+    });
+    return { format: 'replylab/order-study/1', platform, records };
+  }
+  return { verifyPair, verifyRun, readRecords, checkPlatform, host };
+});
+
 /* A small, deterministic ZIP writer for the offline test kit. The file names
    are constants. Stored entries need no codec and open in native ZIP tools. */
 (function () {
@@ -1670,6 +1844,29 @@ globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include 
         ...ReplyLab.replay(before, schedule)}, null, 2)+'\n',
       'LICENSE': RSNative.license
     });
+  };
+  window.RSKit.study = function (original) {
+    const fixed = ReplyLab.parse(original.fix.code);
+    const files = {
+      'README.txt': [
+        'ReplyLab | Six arrival orders on QNX 8.0', '',
+        'Review the twelve C files and orders.txt before building.',
+        'In a QNX SDP 8.0 environment, run sh build.sh on Linux or build.cmd on Windows.',
+        'Copy the twelve executables and run-study.sh to a writable, executable',
+        'directory on a disposable QNX 8.0 x86-64 target. From that directory run', '',
+        'chmod +x [1-6]-before [1-6]-after',
+        'sh run-study.sh', '',
+        'Copy the records folder back. In Captures > 12 runs > Repeat, select',
+        'all 14 files inside records together. Keep the originals, binary hashes',
+        'and build transcript. ReplyLab checks log consistency only.', ''
+      ].join('\n'),
+      ...RSStudyKit, 'LICENSE': RSNative.license
+    };
+    RSStudy.records.forEach((row,i) => {
+      const order = original.orders.rows[Math.floor(i/2)].order;
+      files[row.name+'.c'] = RSTarget.emit(i%2 ? fixed : original.p,null,order);
+    });
+    return zip(files);
   };
 })();
 
@@ -1860,12 +2057,12 @@ globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include 
     $('toast').textContent=msg; hidden('toast',false); clearTimeout(toastTimer);
     toastTimer=setTimeout(()=>hidden('toast',true),3400);
   }
-  function modal(body, action) {
+  function modal(body, action, {keepOpen=false}={}) {
     const m=$('modal');
     m.innerHTML=body+'<div class="btns">'+btn(action?'Cancel':'Close','dismiss',action?'outline':'primary')+
       (action?btn(action[0],'accept','primary'):'')+'</div>';
     on('dismiss',()=>m.close());
-    if(action) on('accept',()=>{m.close(); action[1]()});
+    if(action) on('accept',()=>{if(!keepOpen)m.close();action[1]()});
     m.showModal();
   }
   function safe(fn) {
@@ -2312,10 +2509,56 @@ globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include 
     };
   }
   on('captures',()=>captureView(captureInput?'local':'before'));
+  let importedStudy=null;
+  function repeatStudy(original) {
+    modal('<h2>Repeat all six orders</h2>'+
+      '<p>Build the twelve C programs with QNX SDP 8.0. Copy the executables and <code>run-study.sh</code> to a QNX 8.0 x86-64 test target.</p>'+
+      '<pre class="records">chmod +x [1-6]-before [1-6]-after\nsh run-study.sh</pre>'+
+      btn(icon('down')+'Download QNX kit','getStudyKit','outline')+
+      '<h3>Check the results</h3><p>Select all 14 files inside <code>records</code> together. ReplyLab checks each process against its predicted order and outcome. All files stay on this device.</p>'+
+      '<input hidden multiple type="file" id="studyInput"><div id="importProblem" role="alert"></div>',
+      ['Choose files',()=>$('studyInput').click()],{keepOpen:true});
+    on('getStudyKit',()=>download(RSKit.study(original),'replylab-six-orders.zip'));
+    const input=$('studyInput'), dialog=$('modal');
+    input.onchange=async ()=>{
+      const files=[...input.files];
+      input.value='';
+      if(!files.length)return;
+      const expected=['platform.txt','status.txt',...RSStudy.records.map(r=>r.name+'.rlp')];
+      const content=new Map();
+      $('importProblem').replaceChildren();
+      $('accept').disabled=true;
+      try {
+        const names=new Set(files.map(f=>f.name));
+        const missing=expected.find(name=>!names.has(name));
+        if(missing)throw Error('Missing '+missing+'. Select all 14 files together.');
+        if(files.length!==expected.length)throw Error('Select just the two text files and twelve logs from one run.');
+        if(files.some(f=>f.size>65536))throw Error('Each study log must fit within 64 KiB.');
+        await Promise.all(files.map(async f=>content.set(f.name,await f.text())));
+        if(!dialog.open || !input.isConnected)return;
+        const report=RSVerify.readRecords(RSStudy.records,name=>content.get(name));
+        importedStudy=report;
+        dialog.close();
+        studyView();
+        note('12 of 12 records agree with the model.');
+      } catch(err) {
+        if(!dialog.open || !input.isConnected)return;
+        $('importProblem').innerHTML='<p>'+esc(err.message)+'</p>';
+        if(err.run){
+          const filename=err.run+'.rlp';
+          $('importProblem').insertAdjacentHTML('beforeend',btn('Inspect '+esc(filename),'inspectRun','outline'));
+          on('inspectRun',()=>modal('<h2>'+esc(filename)+'</h2><pre class="records">'+esc(content.get(filename))+'</pre>'));
+        }
+      } finally {
+        if(input.isConnected)$('accept').disabled=false;
+      }
+    };
+  }
   function studyView(selected=2) {
     stop();hidden('bench',true);hidden('lab',true);hidden('logview',false);
     $('captures').classList.add('active');$('home').classList.remove('active');$('learn').classList.remove('active');
-    const {records,platform}=RSStudy;
+    const study=importedStudy || RSStudy;
+    const {records}=study, platform=(importedStudy?'From files · ':'')+study.platform;
     const pair=sampleBy('pair'), original=R.analyze(pair.src);
     const patched={...pair,label:'Sensor pairing · repaired',file:'patched.slice.c',src:original.fix.code};
     const left=records.filter((_,i)=>!(i%2));
@@ -2329,19 +2572,24 @@ globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include 
     const rows=left.map(({order},i)=>'<div class="studyRow"><div class="runOrder">'+
       order.map(actor).join(icon('arrow',16))+'</div>'+cell(i*2)+cell(i*2+1)+'</div>').join('');
     $('logview').innerHTML='<div class="top"><div class="choose"><h1>Six arrival orders</h1><span class="runPlatform">'+esc(platform)+'</span></div>'+
-      '<div class="btns">'+btn('Reply ledger','ledgerBack','outline')+btn(icon('down')+'All records','studyFile','primary')+'</div></div>'+
+      '<div class="btns logActions">'+btn('Reply ledger','ledgerBack','outline')+
+      btn(importedStudy?'Use sample':'Repeat','repeatStudy','outline')+btn(icon('down')+'All records','studyFile','primary')+'</div></div>'+
       '<div class="study"><section class="panel flow"><div class="studyRow studyTitles"><h2>Completed runs</h2>'+
       ['Before','After'].map((name,i)=>'<div>'+name+'<b>'+count(i)+'<span> / 6</span></b></div>').join('')+'</div>'+
       rows+'</section><section class="panel runDetail" id="runDetail" aria-live="polite"></section></div>';
     on('ledgerBack',()=>captureView(captureInput?'local':'before'));
-    on('studyFile',()=>download(JSON.stringify(RSStudy,null,2)+'\n','study.json'));
+    on('repeatStudy',()=>{
+      if(importedStudy){importedStudy=null;studyView()}
+      else repeatStudy(original);
+    });
+    on('studyFile',()=>download(JSON.stringify(study,null,2)+'\n','study.json'));
     function choose(i) {
       const row=records[i], n=Math.floor(i/2), fixed=!!(i%2), stage=fixed?'After':'Before';
       const log=RSAudit.audit(row.log), model=original.orders.rows[n];
       const title=log.open?'Two requests still open':'Both clients got a reply';
       const explanation=log.open?'The watchdog stopped the process after five seconds. Neither sender returned.':
         'Both sends returned zero. All four tasks finished.';
-      if(location.protocol!=='blob:') history.replaceState(null,'','#runs/'+row.name);
+      if(location.protocol!=='blob:') history.replaceState(null,'',importedStudy?'#captures':'#runs/'+row.name);
       $('logview').querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.run===i)));
       const each=log.rows.map(({receive:q,settle:t},k)=>{
         const pulse=q.op==='PULSE', label=pulse?'Pulse':t?'Replied':'Open';

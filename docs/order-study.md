@@ -28,6 +28,16 @@ The host command compiles all twelve test programs, runs each in its own process
 
 ## Repeat on a QNX 8.0 target
 
+### From the workbench
+
+1. Open **Captures → 12 runs → Repeat** and choose **Download QNX kit**. Extract the ZIP into an empty directory. It contains the same twelve C sources and scripts as the command-line kit.
+2. Review the sources. Build with QNX SDP 8.0 using `sh build.sh` on Linux or `build.cmd` on Windows. Copy the twelve executables and `run-study.sh` into a writable, executable directory on a disposable QNX 8.0 x86-64 target.
+3. On the target run `chmod +x [1-6]-before [1-6]-after` and then `sh run-study.sh`. Copy the new `records` directory back to the host.
+4. Select **Repeat → Choose files**. Select the twelve logs together with `platform.txt` and `status.txt`. ReplyLab reads the files locally. If the evidence disagrees with a prediction, the dialog identifies the first conflicting run and lets you inspect its log. A failed import leaves the sample intact.
+5. **From files** identifies a consistent import. **All records** saves its normalized report. **Use sample** or reloading the page clears the import. Keep your original files. Process and thread identifiers and the clock origin are normalized for display and export. The reported platform comes from the supplied text file, and the source hashes identify the expected programs. Retain the binaries and build transcript separately to document what ran.
+
+### From the command line
+
 1. Generate a fresh set with `node scripts/order-study.js prepare out/target-study`. Each file contains its full three-producer admission order. Review the sources and `orders.txt` before building.
 2. Enter that directory in a [QNX SDP 8.0 environment](target.md). Run `sh build.sh` on Linux or `build.cmd` in a Windows command prompt. These invoke qcc for x86-64 and do not include the Linux double. Keep the compiler transcript with your raw results.
 3. Copy the twelve executables and `run-study.sh` to a writable, executable directory on a disposable QNX OS 8.0 x86-64 target. From that directory run `chmod +x [1-6]-before [1-6]-after`, then `sh run-study.sh`. This refuses to overwrite a prior `records` directory.

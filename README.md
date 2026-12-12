@@ -26,6 +26,8 @@ Move the timer to the first or last slot. Then reverse the order of the sensors.
 
 Each cell links to the recorded events, a model replay and the exact C sources. The included runs use a Linux pthread test double. [Repeat the study](docs/order-study.md) on Linux or build the same sources for a QNX 8.0 target.
 
+**Bring your own results.** In the table, select **Repeat → Download QNX kit**. Build the twelve programs with QNX SDP 8.0 and run the included shell script on a QNX 8.0 x86-64 target. Select the 14 files from its `records` folder together. ReplyLab checks sender order, replies, client returns and process exits locally. If a run differs, inspect that log before drawing a conclusion.
+
 ## What runs where
 
 | Component | Runtime | Purpose |

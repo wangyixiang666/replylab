@@ -9,10 +9,9 @@ const { createHash } = require('node:crypto');
 const { parse } = require('../src/checker');
 const R = require('../src/repair');
 const { emit } = require('../src/target');
-const { verifyRun } = require('./verify-pair');
+const { verifyRun, readRecords, checkPlatform, host } = require('../src/verify');
 const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const sha = s => createHash('sha256').update(s).digest('hex');
-const host = 'Linux pthread test double';
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -31,20 +30,23 @@ function cases() {
   }));
 }
 
+function kitFiles(plan = cases()) {
+  const commands = plan.map(run=>'qcc -Vgcc_ntox86_64 -std=gnu11 -o '+run.name+' '+run.name+'.c');
+  return {
+    'build.sh': '#!/bin/sh\nset -eu\n'+commands.join('\n')+'\n',
+    'build.cmd': '@echo off\r\n'+commands.map(line=>line+' || exit /b 1').join('\r\n')+'\r\n',
+    'run-study.sh': read(path.join(__dirname,'run-study.sh')),
+    'orders.txt': plan.map(r=>[r.name,r.order.join(' -> '),r.prediction,sha(r.source)].join('\t')).join('\n')+'\n'
+  };
+}
+
 function prepare(dir) {
   const plan = cases();
   fs.mkdirSync(dir, { recursive:true });
   check(!fs.readdirSync(dir).length, 'Choose a new or empty experiment directory.');
   const write = (name, text) => fs.writeFileSync(path.join(dir,name),text,{flag:'wx'});
-  const commands = [];
-  for (const run of plan) {
-    write(run.name+'.c',run.source);
-    commands.push('qcc -Vgcc_ntox86_64 -std=gnu11 -o '+run.name+' '+run.name+'.c');
-  }
-  write('build.sh', '#!/bin/sh\nset -eu\n'+commands.join('\n')+'\n');
-  write('build.cmd', '@echo off\r\n'+commands.map(line=>line+' || exit /b 1').join('\r\n')+'\r\n');
-  write('run-study.sh',read(path.join(__dirname,'run-study.sh')));
-  write('orders.txt', plan.map(r=>[r.name,r.order.join(' -> '),r.prediction,sha(r.source)].join('\t')).join('\n')+'\n');
+  for (const run of plan) write(run.name+'.c',run.source);
+  for (const [name,text] of Object.entries(kitFiles(plan))) write(name,text);
   return plan;
 }
 
@@ -61,26 +63,14 @@ function exerciseHost(dir) {
   check(result.status===0,result.error?.message || result.stderr?.replace(/\0/g,'') || 'Host build or run failed.');
 }
 
-// Preserve driver lines and real receive IDs. Remap process/thread identifiers
-// and shift clock origins for a publishable snapshot. Raw files stay local.
-function normalize(log,pid,index) {
-  const tids = new Map();
-  let start;
-  return log.replace(/^RLP1 (\d+) (\d+) (\d+) (\d+) /gm,(_,seq,processID,thread,ns)=>{
-    check(processID===pid,'PID mismatch before normalization.');
-    if(!tids.has(thread)) tids.set(thread,tids.size+1);
-    start ??= BigInt(ns);
-    return ['RLP1',seq,index+1,tids.get(thread),BigInt(ns)-start,''].join(' ');
-  });
-}
-
 function compare(plan,platform,records) {
-  check(platform===host || /^QNX 8\.0(?:\.\d+)* x86_64$/.test(platform),'Unsupported recorded platform.');
+  checkPlatform(platform);
   check(Array.isArray(records) && records.length===12 && plan.length===12,'Expected twelve separate records.');
   for(const [index,run] of plan.entries()) {
     const row=records[index];
     check(row.name===run.name && row.sourceHash===sha(run.source),run.name+': unexpected source or row order.');
-    check(row.order.join()===run.order.join() && row.prediction===run.prediction,run.name+': stale prediction.');
+    check(Array.isArray(row.order) && row.order.length===run.order.length &&
+      row.order.every((actor,i)=>actor===run.order[i]) && row.prediction===run.prediction,run.name+': stale prediction.');
     check(row.pid===String(index+1),run.name+': bad normalized process number.');
     const seen=verifyRun(run.stage,row.pid,row.log,run.order);
     check(seen.exit===row.exit,run.name+': observed exit disagrees with the capture.');
@@ -95,23 +85,13 @@ function checkReport(report) {
 
 function collect(dir) {
   const plan = cases();
-  const file = name => read(path.join(dir,'records',name));
-  const platform = file('platform.txt').trim();
-  const status = file('status.txt').trim().split('\n');
-  check(status.length===plan.length,'Incomplete or duplicated status records.');
-  const records=plan.map((run,i)=>{
-    const name=run.name, src=read(path.join(dir,name+'.c'));
-    check(src===run.source,name+': generated source differs from current fixture.');
-    const m=/^(\d+-(?:before|after)) ([1-9]\d*) (\d+)$/.exec(status[i]);
-    check(m && m[1]===name,'Invalid status for '+name);
-    const raw=file(name+'.rlp'), exit=Number(m[3]);
-    try {
-      const observed=verifyRun(run.stage,m[2],raw,run.order);
-      check(observed.exit===exit,'Exit status disagrees with the recorded events.');
-    } catch(e) { throw new Error(name+': '+e.message); }
-    return {name,order:run.order,prediction:run.prediction,sourceHash:sha(src),exit,pid:String(i+1),log:normalize(raw,m[2],i)};
+  const reference = plan.map(run => {
+    const src = read(path.join(dir,run.name+'.c'));
+    check(src===run.source,run.name+': generated source differs from current fixture.');
+    return {...run, sourceHash:sha(src)};
   });
-  return compare(plan,platform,records);
+  const report = readRecords(reference, name => read(path.join(dir,'records',name)));
+  return compare(plan,report.platform,report.records);
 }
 
 function print(report) {
@@ -139,4 +119,4 @@ if(require.main===module) {
   try {main(process.argv.slice(2));}
   catch(e) {console.error(e.message);process.exitCode=1;}
 }
-module.exports={cases,prepare,collect,checkReport};
+module.exports={cases,prepare,collect,checkReport,kitFiles};

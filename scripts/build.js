@@ -18,7 +18,8 @@ function build(file = null) {
     'globalThis.RSCaptures=' + inline({before:read('evidence/before.rlp'),after:read('evidence/after.rlp')}) + ';',
     'globalThis.RSStudy=' + inline(require('./order-study').checkReport(JSON.parse(read('evidence/order-study.json')))) + ';',
     'globalThis.RSNative=' + inline({ header: read('native/replylab.h'), capture: read('native/capture.h'), probe: read('native/replylab_probe.h'), license:read('LICENSE') }) + ';',
-    ...['src/parser.js','src/checker.js','src/repair.js','src/target.js','src/audit.js','src/align.js','ui/kit.js','ui/flow.js','ui/app.js'].map(read)
+    'globalThis.RSStudyKit=' + inline(require('./order-study').kitFiles()) + ';',
+    ...['src/parser.js','src/checker.js','src/repair.js','src/target.js','src/audit.js','src/align.js','src/verify.js','ui/kit.js','ui/flow.js','ui/app.js'].map(read)
   ];
   const design='/* '+read('ui/parts/OFL.txt')+' */\n'+
     '@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url('+asset('manrope.woff2','font/woff2')+') format("woff2")}\n';

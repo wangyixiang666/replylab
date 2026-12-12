@@ -143,6 +143,56 @@ def run():
             click('#studyFile')
         study=json.loads(d.value.path().read_text())
         assert study==json.loads((ROOT/'evidence/order-study.json').read_text())
+        click('#repeatStudy')
+        shot('repeat-study')
+        with page.expect_download() as d:
+            click('#getStudyKit')
+        d.value.save_as(str(OUT/'six-orders.zip'))
+        with zipfile.ZipFile(OUT/'six-orders.zip') as full:
+            assert full.testzip() is None
+            assert full.read('run-study.sh')==(ROOT/'scripts/run-study.sh').read_bytes()
+            for row in study['records']:
+                src=row['name']+'.c'
+                assert hashlib.sha256(full.read(src)).hexdigest()==row['sourceHash']
+                for script in ['build.cmd','build.sh']:
+                    assert ('-o '+row['name']+' '+src).encode() in full.read(script)
+        raw={'platform.txt':study['platform']+'\n',
+             'status.txt':''.join(f"{r['name']} {r['pid']} {r['exit']}\n" for r in study['records'])}
+        raw.update({row['name']+'.rlp':row['log'] for row in study['records']})
+        def bundle(files):
+            return [dict(name=name,mimeType='text/plain',buffer=data.encode()) for name,data in files.items()]
+        picker=page.locator('#studyInput')
+        picker.set_input_files(bundle({'platform.txt':study['platform']}))
+        page.locator('#importProblem').get_by_text('Missing status.txt',exact=False).wait_for()
+        picker.set_input_files(bundle(dict(raw,**{'2-before.rlp':'RL watchdog expired\n'})))
+        page.locator('#inspectRun').wait_for()
+        assert '2-before' in text('#importProblem')
+        assert 'timeout alone is inconclusive' in text('#importProblem')
+        shot('repeat-mismatch')
+        click('#inspectRun')
+        assert text('#modal pre').strip()=='RL watchdog expired'
+        click('#dismiss')
+        assert 'From files' not in text('.runPlatform')
+        click('#repeatStudy')
+        with page.expect_file_chooser() as fc:
+            click('#accept')
+        fc.value.set_files(bundle(raw))
+        page.locator('#repeatStudy').get_by_text('Use sample').wait_for()
+        assert 'From files' in text('.runPlatform') and page.url.endswith('#captures')
+        with page.expect_download() as d:
+            click('#studyFile')
+        assert json.loads(d.value.path().read_text())==study
+        click('#repeatStudy')
+        assert 'From files' not in text('.runPlatform')
+        if os.environ.get('RL_STUDY_DIR'):
+            folder=Path(os.environ['RL_STUDY_DIR'])
+            click('#repeatStudy')
+            picker.set_input_files(list((folder/'records').glob('*')))
+            page.locator('#repeatStudy').get_by_text('Use sample').wait_for()
+            with page.expect_download() as d:
+                click('#studyFile')
+            assert json.loads(d.value.path().read_text())==json.loads((folder/'study.json').read_text())
+            click('#repeatStudy')
         for i,record in enumerate(study['records']):
             click('[data-run="'+str(i)+'"]')
             assert page.url.endswith('#runs/'+record['name'])
@@ -226,12 +276,15 @@ def run():
             click('#captures')
             click('#runs')
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), ('study',w)
+            click('#repeatStudy')
+            assert page.evaluate('document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1'), ('dialog',w)
+            click('#dismiss')
             assert page.evaluate('''()=>[...document.querySelectorAll('.studyRow, .runOrder, .runDetail')].every(el=>el.scrollWidth<=el.clientWidth+1)'''), ('table',w)
             if w==390:page.screenshot(path=str(OUT/'study-mobile.png'), full_page=True)
             click('#home')
         assert errors==[],errors
         assert net==[],net
-        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lessons, twelve run logs and C hashes, six viewport sizes, no network requests')
+        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lessons, twelve run logs and C hashes, QNX kit, raw import and incomplete evidence, six viewport sizes, no network requests')
         browser.close()
 
 if __name__=='__main__':

@@ -81,4 +81,6 @@ node cli.js compare examples/pair.c out/lesson/patched.slice.c
 
 The replay confirms the saved failing prefix. The comparison checks the proposed change. For a target experiment, choose **Export → QNX test pair** from the initial camera-first failure. [Build both generated C experiments](target.md) and inspect their logs in **Captures**. The two included example logs came from Linux test doubles. Use your own target logs to verify on QNX.
 
+For a stronger test, [repeat all six orders](order-study.md) using **Captures → 12 runs → Repeat**. Predict which two runs should time out before opening the records. Check whether the server finished in each case. If the watchdog fired before the server completed, a slow process is still a possible explanation.
+
 **Next investigation** — Try [Nested callback](../examples/cycle.c). Identify which client is waiting for a reply when the server itself makes a synchronous send. Decide if an early acknowledgement is appropriate before accepting the reordering.

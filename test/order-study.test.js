@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {prepare,checkReport,collect}=require('../scripts/order-study');
+const {readRecords}=require('../src/verify');
 const snapshot=()=>JSON.parse(fs.readFileSync(path.join(__dirname,'../evidence/order-study.json'),'utf8'));
 test('six sensor orders have two driver-verified baselines that hit the watchdog and six clean repairs',()=>{
   const {records}=checkReport(snapshot());
@@ -17,6 +18,7 @@ test('changing evidence, order, source, model or process result invalidates a pu
     s=>s.records.pop(),
     s=>s.records.reverse(),
     s=>s.records[0].order.reverse(),
+    s=>s.records[0].order=[s.records[0].order.join()],
     s=>s.records[1].sourceHash='0'.repeat(64),
     s=>s.records[1].log=s.records[5].log.replaceAll(/^(RLP1 \d+) 6 /gm,'$1 2 '),
     s=>s.records[2].exit=0,
@@ -29,6 +31,26 @@ test('changing evidence, order, source, model or process result invalidates a pu
     change(study);
     assert.throws(()=>checkReport(study));
   }
+});
+test('raw imports check the actual events, reject a timeout without evidence and preserve the example',()=>{
+  const original=snapshot(), plan=original.records;
+  const files={
+    'platform.txt':original.platform+'\n',
+    'status.txt':plan.map(r=>[r.name,r.pid,r.exit].join(' ')).join('\r\n')+'\r\n'
+  };
+  for(const r of plan)files[r.name+'.rlp']=r.log.replace(/\n/g,'\r\n');
+  const verify=changes=>readRecords(plan,key=>changes[key]??files[key]);
+  assert.deepEqual(verify({}),original);
+  const lost=files['2-before.rlp'];
+  for(const before of [
+    'RL watchdog expired\n',
+    lost.replace('RL 3 0 done 0\r\n',''),
+    lost.replace(/RLP1 4 .+\r\n/,''),
+    lost.replace('RL 2 0 done 0','RL 1 0 done 0')
+  ]) assert.throws(()=>verify({'2-before.rlp':before}),e=>e.run==='2-before');
+  assert.throws(()=>verify({'status.txt':files['status.txt'].replace('2-before 3 124','2-before 3 0')}),/2-before.*Exit status/);
+  assert.throws(()=>verify({'platform.txt':'QNX 8.0 <unsupported>'}),/Unsupported/);
+  assert.deepEqual(original,snapshot());
 });
 test('generate matching QNX inputs and recheck a recorded study without requiring qcc',t=>{
   const out=path.resolve(__dirname,'../out');

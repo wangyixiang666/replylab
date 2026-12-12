@@ -67,4 +67,27 @@
       'LICENSE': RSNative.license
     });
   };
+  window.RSKit.study = function (original) {
+    const fixed = ReplyLab.parse(original.fix.code);
+    const files = {
+      'README.txt': [
+        'ReplyLab | Six arrival orders on QNX 8.0', '',
+        'Review the twelve C files and orders.txt before building.',
+        'In a QNX SDP 8.0 environment, run sh build.sh on Linux or build.cmd on Windows.',
+        'Copy the twelve executables and run-study.sh to a writable, executable',
+        'directory on a disposable QNX 8.0 x86-64 target. From that directory run', '',
+        'chmod +x [1-6]-before [1-6]-after',
+        'sh run-study.sh', '',
+        'Copy the records folder back. In Captures > 12 runs > Repeat, select',
+        'all 14 files inside records together. Keep the originals, binary hashes',
+        'and build transcript. ReplyLab checks log consistency only.', ''
+      ].join('\n'),
+      ...RSStudyKit, 'LICENSE': RSNative.license
+    };
+    RSStudy.records.forEach((row,i) => {
+      const order = original.orders.rows[Math.floor(i/2)].order;
+      files[row.name+'.c'] = RSTarget.emit(i%2 ? fixed : original.p,null,order);
+    });
+    return zip(files);
+  };
 })();
