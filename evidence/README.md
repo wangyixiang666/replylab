@@ -22,6 +22,9 @@ The last three commands require Linux, GCC, glibc, pthreads and coreutils. On Wi
 | [Nine example versions](oracle.json) | node test/differential.js | 256 C terminal paths |
 | [Generated matrix](matrix.json) | node test/differential.js --matrix | 100 protocols and 4,886 C terminal paths |
 | [Before](before.rlp) and [after](after.rlp) | node test/integration.js | One watchdog expiry before the edit. 41 balanced logs in 41 post-edit runs |
+| [Twelve process captures](order-study.json) | node scripts/order-study.js host out/study | 4 of 6 completed before the edit, 6 of 6 after it |
+
+The [order study](../docs/order-study.md) preserves both the server and driver lines. Its released JSON renumbers PIDs and thread IDs and shifts the clock origin for each run. The unmodified channel and receive IDs, exit codes and C source hashes remain available for comparison. The verifier checks all twelve recordings against the generated programs and the model at build time.
 
 To refresh the committed capture examples, run `node scripts/snapshot.js` after the integration test, then rebuild the HTML. The script removes non-probe chatter, renumbers process and thread IDs and shifts the monotonic time origin. Times in these examples are incidental. The generated graph totals should match the checked-in JSON. Thread IDs, timings and thread scheduling in a live test can vary.
 

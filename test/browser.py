@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import json
 import zipfile
+import hashlib
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,6 +46,14 @@ def run():
         assert text('#status')=='Lost reply'
         assert text('#position')=='5 / 5'
         shot('workbench')
+        assert page.locator('html').get_attribute('data-theme')=='dark'
+        click('#theme')
+        assert page.locator('html').get_attribute('data-theme')=='light'
+        page.reload()
+        assert page.locator('html').get_attribute('data-theme')=='light'
+        page.evaluate('document.fonts.ready')
+        shot('light')
+        click('#theme')
         assert page.locator('#stage image').count()==4
         click('#rewindID')
         assert 'pending' in text('#modal') and 'camera' in text('#modal')
@@ -77,6 +86,9 @@ def run():
         click('[data-trial="1"]')
         assert 'camera' in text('#caption')
         shot('review')
+        click('#theme')
+        shot('light-review')
+        click('#theme')
         original_pair=export_pair('selected-pair')
         click('#apply')
         click('#play')
@@ -119,6 +131,41 @@ def run():
         assert json.loads((OUT/'pair.trace.json').read_text())['outcome']['id']=='RL01'
         click('#captures')
         assert 'Incomplete capture' in text('#logview')
+        click('#runs')
+        assert page.locator('[data-run]').count()==12
+        assert page.locator('.studyRow .timed').count()==2
+        assert 'Linux pthread test double' in text('.runPlatform')
+        shot('runs')
+        click('#theme')
+        shot('light-runs')
+        click('#theme')
+        with page.expect_download() as d:
+            click('#studyFile')
+        study=json.loads(d.value.path().read_text())
+        assert study==json.loads((ROOT/'evidence/order-study.json').read_text())
+        for i,record in enumerate(study['records']):
+            click('[data-run="'+str(i)+'"]')
+            assert page.url.endswith('#runs/'+record['name'])
+            assert 'Exit '+str(record['exit']) in text('#runDetail')
+            assert page.locator('#runDetail .waiting').count()==(2 if record['exit']==124 else 0)
+            click('#runLog')
+            assert text('#modal pre').strip()==record['log'].strip()
+            click('#dismiss')
+            if i%2:continue
+            with page.expect_download() as d:
+                click('#runKit')
+            with zipfile.ZipFile(d.value.path()) as kit:
+                assert kit.testzip() is None
+                for j,f in enumerate(['before.c','after.c']):
+                    assert hashlib.sha256(kit.read(f)).hexdigest()==study['records'][i+j]['sourceHash']
+        click('[data-run="6"]')
+        page.reload()
+        assert 'Exit 124' in text('#runDetail')
+        click('#studyReplay')
+        click('#play')
+        page.locator('#seek').press('End')
+        assert 'lidar' in text('#caption')
+        click('#captures')
         click('#findOrders')
         assert '2 of 6 orders fit a prefix' in text('#modal')
         click('#dismiss')
@@ -147,6 +194,9 @@ def run():
         assert 'No reply' in text('#route')
         click('#frameTab')
         shot('contract')
+        click('#theme')
+        shot('light-contract')
+        click('#theme')
         for i in range(5):
             click('[data-c="'+str(i)+'"]')
             click('[data-q="1"]')
@@ -173,9 +223,15 @@ def run():
             assert page.locator('#stage svg text').all_text_contents().count('fusion')==1
             if w==390: shot('mobile')
             if w==1920: shot('wide')
+            click('#captures')
+            click('#runs')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), ('study',w)
+            assert page.evaluate('''()=>[...document.querySelectorAll('.studyRow, .runOrder, .runDetail')].every(el=>el.scrollWidth<=el.clientWidth+1)'''), ('table',w)
+            if w==390:page.screenshot(path=str(OUT/'study-mobile.png'), full_page=True)
+            click('#home')
         assert errors==[],errors
         assert net==[],net
-        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lessons, six viewport sizes, no network requests')
+        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lessons, twelve run logs and C hashes, six viewport sizes, no network requests')
         browser.close()
 
 if __name__=='__main__':

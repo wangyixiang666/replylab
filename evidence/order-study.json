@@ -1,0 +1,162 @@
+{
+  "format": "replylab/order-study/1",
+  "platform": "Linux pthread test double",
+  "records": [
+    {
+      "name": "1-before",
+      "order": [
+        "camera",
+        "lidar",
+        "timer"
+      ],
+      "prediction": "ok",
+      "sourceHash": "490e8c6b6d87426925bba4c2f07c046b9e67ee6d9ddcbce783663a9a2cdf24db",
+      "exit": 0,
+      "pid": "1",
+      "log": "RLP1 1 1 1 0 BEGIN 0 0 -\nRL 0 6 send 1\nRLP1 2 1 2 396538 RECV 1 21 slice.c\nRL 1 10 send 1\nRLP1 3 1 2 620406 RECV 2 21 slice.c\nRLP1 4 1 2 698109 REPLY 1 29 slice.c\nRLP1 5 1 2 777748 REPLY 2 30 slice.c\nRL 0 6 return 0\nRL 0 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 6 1 2 1694389 PULSE 0 21 slice.c\nRL 3 0 done 0\nRLP1 7 1 1 1894347 END 0 0 -\n"
+    },
+    {
+      "name": "1-after",
+      "order": [
+        "camera",
+        "lidar",
+        "timer"
+      ],
+      "prediction": "ok",
+      "sourceHash": "f10d621799369cde4a5e4607a9877a9b07c8e6b10b5477309489813dd7375a0d",
+      "exit": 0,
+      "pid": "2",
+      "log": "RLP1 1 2 1 0 BEGIN 0 0 -\nRL 0 6 send 1\nRLP1 2 2 2 312138 RECV 1 21 slice.c\nRL 1 10 send 1\nRLP1 3 2 2 523602 RECV 2 21 slice.c\nRLP1 4 2 2 606145 REPLY 1 28 slice.c\nRLP1 5 2 2 679467 REPLY 2 29 slice.c\nRL 0 6 return 0\nRL 0 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 6 2 2 1276224 PULSE 0 21 slice.c\nRL 3 0 done 0\nRLP1 7 2 1 1445695 END 0 0 -\n"
+    },
+    {
+      "name": "2-before",
+      "order": [
+        "camera",
+        "timer",
+        "lidar"
+      ],
+      "prediction": "RL01",
+      "sourceHash": "9213038323b77cdc0edab29aedeaf8c83403367da15cf1fc91c0e77f48c08da9",
+      "exit": 124,
+      "pid": "3",
+      "log": "RLP1 1 3 1 0 BEGIN 0 0 -\nRL 0 6 send 1\nRLP1 2 3 2 504086 RECV 1 21 slice.c\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 3 3 2 1007727 PULSE 0 21 slice.c\nRL 1 10 send 1\nRLP1 4 3 2 1221918 RECV 2 21 slice.c\nRL 3 0 done 0\nRL watchdog expired\n"
+    },
+    {
+      "name": "2-after",
+      "order": [
+        "camera",
+        "timer",
+        "lidar"
+      ],
+      "prediction": "ok",
+      "sourceHash": "d81f33b65729286f102d518cd7356cee56341d726e27f3d0f72dcfc7d85b7aa6",
+      "exit": 0,
+      "pid": "4",
+      "log": "RLP1 1 4 1 0 BEGIN 0 0 -\nRL 0 6 send 1\nRLP1 2 4 2 279210 RECV 1 21 slice.c\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 3 4 2 929442 PULSE 0 21 slice.c\nRL 1 10 send 1\nRLP1 4 4 2 1137071 RECV 2 21 slice.c\nRLP1 5 4 2 1221040 REPLY 1 28 slice.c\nRLP1 6 4 2 1291055 REPLY 2 29 slice.c\nRL 3 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 7 4 1 1818630 END 0 0 -\n"
+    },
+    {
+      "name": "3-before",
+      "order": [
+        "lidar",
+        "camera",
+        "timer"
+      ],
+      "prediction": "ok",
+      "sourceHash": "523e9795cd48954376a19901c8a23f8672a0d06459184ed619f4a5e9043b77b9",
+      "exit": 0,
+      "pid": "5",
+      "log": "RLP1 1 5 1 0 BEGIN 0 0 -\nRL 1 10 send 1\nRLP1 2 5 2 300015 RECV 1 21 slice.c\nRL 0 6 send 1\nRLP1 3 5 2 473164 RECV 2 21 slice.c\nRLP1 4 5 2 540004 REPLY 1 29 slice.c\nRLP1 5 5 2 602041 REPLY 2 30 slice.c\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 6 5 2 1138697 PULSE 0 21 slice.c\nRL 3 0 done 0\nRLP1 7 5 1 1296319 END 0 0 -\n"
+    },
+    {
+      "name": "3-after",
+      "order": [
+        "lidar",
+        "camera",
+        "timer"
+      ],
+      "prediction": "ok",
+      "sourceHash": "361345e986acdc445f5c39361200613ae0681233be856db5d1bc36c657425eb1",
+      "exit": 0,
+      "pid": "6",
+      "log": "RLP1 1 6 1 0 BEGIN 0 0 -\nRL 1 10 send 1\nRLP1 2 6 2 312706 RECV 1 21 slice.c\nRL 0 6 send 1\nRLP1 3 6 2 536211 RECV 2 21 slice.c\nRLP1 4 6 2 655259 REPLY 1 28 slice.c\nRLP1 5 6 2 752132 REPLY 2 29 slice.c\nRL 1 10 return 0\nRL 1 0 done 0\nRL 2 14 pulse 1\nRL 2 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 6 6 2 1360252 PULSE 0 21 slice.c\nRL 3 0 done 0\nRLP1 7 6 1 1504768 END 0 0 -\n"
+    },
+    {
+      "name": "4-before",
+      "order": [
+        "lidar",
+        "timer",
+        "camera"
+      ],
+      "prediction": "RL01",
+      "sourceHash": "db8244de3ca269ddef010e5bb4b6eb040357dae238f9bec7d00d6e4ae555ab7a",
+      "exit": 124,
+      "pid": "7",
+      "log": "RLP1 1 7 1 0 BEGIN 0 0 -\nRL 1 10 send 1\nRLP1 2 7 2 408040 RECV 1 21 slice.c\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 3 7 2 757427 PULSE 0 21 slice.c\nRL 0 6 send 1\nRLP1 4 7 2 1140966 RECV 2 21 slice.c\nRL 3 0 done 0\nRL watchdog expired\n"
+    },
+    {
+      "name": "4-after",
+      "order": [
+        "lidar",
+        "timer",
+        "camera"
+      ],
+      "prediction": "ok",
+      "sourceHash": "43b387162e6d148a3c09d43045e03b7922266587ab60f71c7400bea1c8dd27f1",
+      "exit": 0,
+      "pid": "8",
+      "log": "RLP1 1 8 1 0 BEGIN 0 0 -\nRL 1 10 send 1\nRLP1 2 8 2 617267 RECV 1 21 slice.c\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 3 8 2 1132346 PULSE 0 21 slice.c\nRL 0 6 send 1\nRLP1 4 8 2 1423160 RECV 2 21 slice.c\nRLP1 5 8 2 1503860 REPLY 1 28 slice.c\nRLP1 6 8 2 1601386 REPLY 2 29 slice.c\nRL 3 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRLP1 7 8 1 2286791 END 0 0 -\n"
+    },
+    {
+      "name": "5-before",
+      "order": [
+        "timer",
+        "camera",
+        "lidar"
+      ],
+      "prediction": "ok",
+      "sourceHash": "d742de3f4df474a407f65f801fbff9db8027700edb0bcbc1455542f1e45eeb4e",
+      "exit": 0,
+      "pid": "9",
+      "log": "RLP1 1 9 1 0 BEGIN 0 0 -\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 2 9 2 456710 PULSE 0 21 slice.c\nRL 0 6 send 1\nRLP1 3 9 2 688189 RECV 1 21 slice.c\nRL 1 10 send 1\nRLP1 4 9 2 894651 RECV 2 21 slice.c\nRLP1 5 9 2 969581 REPLY 1 29 slice.c\nRLP1 6 9 2 1072462 REPLY 2 30 slice.c\nRL 3 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 7 9 1 1552567 END 0 0 -\n"
+    },
+    {
+      "name": "5-after",
+      "order": [
+        "timer",
+        "camera",
+        "lidar"
+      ],
+      "prediction": "ok",
+      "sourceHash": "2185b91e99d1316d489661eae0681c94e3ae7cb447ea9371a0bf16d7e5301c79",
+      "exit": 0,
+      "pid": "10",
+      "log": "RLP1 1 10 1 0 BEGIN 0 0 -\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 2 10 2 409739 PULSE 0 21 slice.c\nRL 0 6 send 1\nRLP1 3 10 2 770475 RECV 1 21 slice.c\nRL 1 10 send 1\nRLP1 4 10 2 1038449 RECV 2 21 slice.c\nRLP1 5 10 2 1127592 REPLY 1 28 slice.c\nRLP1 6 10 2 1205629 REPLY 2 29 slice.c\nRL 3 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 7 10 1 1907546 END 0 0 -\n"
+    },
+    {
+      "name": "6-before",
+      "order": [
+        "timer",
+        "lidar",
+        "camera"
+      ],
+      "prediction": "ok",
+      "sourceHash": "95d5c312e7ce254bdbb104ca98a4212bc29ecabc7707724b3b62eeb65ee571c2",
+      "exit": 0,
+      "pid": "11",
+      "log": "RLP1 1 11 1 0 BEGIN 0 0 -\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 2 11 2 518059 PULSE 0 21 slice.c\nRL 1 10 send 1\nRLP1 3 11 2 894553 RECV 1 21 slice.c\nRL 0 6 send 1\nRLP1 4 11 2 1095681 RECV 2 21 slice.c\nRLP1 5 11 2 1185728 REPLY 1 29 slice.c\nRLP1 6 11 2 1262357 REPLY 2 30 slice.c\nRL 3 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRLP1 7 11 1 1747843 END 0 0 -\n"
+    },
+    {
+      "name": "6-after",
+      "order": [
+        "timer",
+        "lidar",
+        "camera"
+      ],
+      "prediction": "ok",
+      "sourceHash": "eaa72592cbf94bb2d1496dc55349b06948d7313b6359e8640a6a61ca46c24bb7",
+      "exit": 0,
+      "pid": "12",
+      "log": "RLP1 1 12 1 0 BEGIN 0 0 -\nRL 2 14 pulse 1\nRL 2 0 done 0\nRLP1 2 12 2 375197 PULSE 0 21 slice.c\nRL 1 10 send 1\nRLP1 3 12 2 586681 RECV 1 21 slice.c\nRL 0 6 send 1\nRLP1 4 12 2 743643 RECV 2 21 slice.c\nRLP1 5 12 2 803232 REPLY 1 28 slice.c\nRLP1 6 12 2 901468 REPLY 2 29 slice.c\nRL 3 0 done 0\nRL 1 10 return 0\nRL 1 0 done 0\nRL 0 6 return 0\nRL 0 0 done 0\nRLP1 7 12 1 1440908 END 0 0 -\n"
+    }
+  ]
+}

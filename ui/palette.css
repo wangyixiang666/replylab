@@ -1,0 +1,26 @@
+/* The trace stays dark in both modes. A cyan request, a gold pulse and
+   a mint reply keep their identities across the trace, capture and lessons. */
+:root{
+ color-scheme:light;
+ --paper:#eef2f5;--sheet:#fff;--bar:#ffffffdf;--inset:#f6f8fa;
+ --ink:#11212e;--sub:#516575;--faint:#5f7486;--line:#d8e1e9;--hover:#edf3f6;
+ --green:#066b5c;--red:#af402f;--amber:#80510a;
+ --positive:#dcf5ed;--negative:#ffebe6;--warm:#fff3df;--selected:#e4f5fa;
+ --button:#123c47;--on-button:#f0fffc;--button-hover:#1a515a;
+ --accent:#07867b;--trace:#0e202b;--mint:#87ebca;--aqua:#84dbef;--pink:#ff9485;--yellow:#ffd085;
+ --keyword:#755099;--call:#036979;--number:#a64229;--literal:#157057;
+ --shade:0 2px 4px #152e4505,0 8px 26px -14px #172f4829,0 23px 60px -46px #0c2c45a3;
+ --sky:radial-gradient(ellipse 88% 62% at 0 10%,#f9fbfd,transparent),radial-gradient(ellipse 78% 75% at 103% 93%,#dfecee,transparent),var(--paper);
+}
+:root[data-theme="dark"]{
+ color-scheme:dark;
+ --paper:#080f17;--sheet:#111e2a;--bar:#0c1621ed;--inset:#142332;
+ --ink:#ebf2fa;--sub:#afbfce;--faint:#90a4b6;--line:#273947;--hover:#1e3242;
+ --green:#88e7c6;--red:#ff9e8e;--amber:#ffcc82;
+ --positive:#173c38;--negative:#432831;--warm:#3a3022;--selected:#173649;
+ --button:#8fe9cc;--on-button:#092823;--button-hover:#b1f6df;
+ --accent:#79e3c3;--keyword:#c4adf7;--call:#80dceb;--number:#ffba9b;--literal:#8aebbe;
+ --shade:0 1px 2px #0003,0 16px 40px -18px #0008;
+ --sky:radial-gradient(ellipse 80% 72% at 15% -10%,#193040,transparent),radial-gradient(ellipse 56% 70% at 98% 100%,#102630,transparent),var(--paper);
+}
+::selection{background:#71d6c570}

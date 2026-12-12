@@ -3,6 +3,8 @@
   const $ = id => document.getElementById(id);
   const C = ReplyLab, R = RSRepair, samples = RSSamples, esc = RSFlow.esc;
   const paths = {
+    moon:'M20.7 14.6A9 9 0 0 1 9.4 3.3a9 9 0 1 0 11.3 11.3Z',
+    sun:'M16.4 12a4.4 4.4 0 1 1-8.8 0 4.4 4.4 0 1 1 8.8 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5',
     folder:'M3 7V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm1 3h16',
     down:'M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',
     chevron:'m6 9 6 6 6-6', code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
@@ -17,6 +19,20 @@
     return '<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="'+(['play','pause'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
   }
   document.querySelectorAll('i[data-i]').forEach(el=>{el.outerHTML=icon(el.dataset.i)});
+  function applyTheme(dark) {
+    const button=$('theme');
+    document.documentElement.dataset.theme=dark?'dark':'light';
+    button.innerHTML=icon(dark?'sun':'moon',19);
+    button.title=dark?'Use light mode':'Use dark mode';
+    button.setAttribute('aria-label',button.title);
+  }
+  let colorMode;
+  try {colorMode=localStorage.getItem('replylab.theme')}catch{}
+  applyTheme(colorMode!=='light');
+  $('theme').onclick=()=>{
+    applyTheme(document.documentElement.dataset.theme!=='dark');
+    try{localStorage.setItem('replylab.theme',document.documentElement.dataset.theme)}catch{}
+  };
   function btn(label, id, style='plain') {return '<button class="'+style+'" id="'+id+'">'+label+'</button>'}
   const num = x => BigInt(x).toLocaleString('en-US');
   const on = (id, fn) => {$(id).onclick=fn};
@@ -439,6 +455,7 @@
     const detail=r.status==='balanced'?'All recorded requests received a reply or an error.':
         !r.complete?'The log ends with incomplete evidence. An open ID alone cannot prove a hang.':'Review the open requests and failed calls at the session boundary.';
     const source=which==='local'?captureInput.name:'Linux pthread test double';
+    if(location.protocol!=='blob:') history.replaceState(null,'','#captures');
     const label=r.status==='balanced'?'Balanced':r.status==='unknown'?'Incomplete capture':'Needs review';
     const per=40, rows=r.rows.slice(offset,offset+per);
     const file=e=>esc(e.file)+':'+e.line;
@@ -450,13 +467,14 @@
         '<div><b>'+(ok?t.op:pulse?'No reply':esc(status.toUpperCase()))+'</b><code>'+(t?file(t):pulse?'expected':'check log')+'</code></div>'+
         '<div class="thread">T'+esc(q.thread)+(t&&t.thread!==q.thread?' → T'+esc(t.thread):'')+'</div></div>';
     }).join('');
-    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Reply ledger</h1><span class="badge '+(r.status==='balanced'?'good':'')+'">'+label+'</span></div><div class="btns">'+btn('Get probe','probe','outline')+btn(icon('folder')+'Open log','openLog','primary')+'<input type="file" hidden id="logFile"></div></div>'+
+    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Reply ledger</h1><span class="badge '+(r.status==='balanced'?'good':'')+'">'+label+'</span></div><div class="btns logActions">'+btn(icon('layers')+'12 runs','runs','outline')+btn('Get probe','probe','outline')+btn(icon('folder')+'Open log','openLog','primary')+'<input type="file" hidden id="logFile"></div></div>'+
       '<div class="ledger"><section><div class="logbar"><div class="btns">'+['before','after',...(captureInput?['local']:[])].map(k=>btn(k==='before'?'Before':k==='after'?'After':'My log','log'+k,k===which?'primary':'plain')).join('')+'</div><span>'+esc(source)+'</span></div>'+
       '<div class="receipts">'+(cards||'<p>Empty session</p>')+'</div>'+
       (r.rows.length>per?'<div class="btns">'+btn('Previous','earlier')+(offset+1)+' – '+(offset+rows.length)+btn('Next','later')+'</div>':'')+
       '<div class="logfoot">'+esc(detail)+(r.problems.length?' '+esc(r.problems[0].reason)+'.':'')+'</div></section>'+
       '<aside><h2>Recorded calls</h2>'+[[r.received,'Requests'],[r.settled,'Settled'],[r.pulses,'Pulses'],[r.open,'Open IDs'],[r.errors,'Call errors']].map(([x,k])=>'<div><span>'+k+'</span><b>'+x+'</b></div>').join('')+
       btn(icon('layers')+'Find orders','findOrders','primary')+btn('View records','viewRecords','plain')+'</aside></div>';
+    on('runs',()=>studyView());
     on('findOrders',()=>findOrders(which,data));
     on('logbefore',()=>captureView('before'));on('logafter',()=>captureView('after'));
     if(captureInput)on('loglocal',()=>captureView('local'));
@@ -478,6 +496,60 @@
     };
   }
   on('captures',()=>captureView(captureInput?'local':'before'));
+  function studyView(selected=2) {
+    stop();hidden('bench',true);hidden('lab',true);hidden('logview',false);
+    $('captures').classList.add('active');$('home').classList.remove('active');$('learn').classList.remove('active');
+    const {records,platform}=RSStudy;
+    const pair=sampleBy('pair'), original=R.analyze(pair.src);
+    const patched={...pair,label:'Sensor pairing · repaired',file:'patched.slice.c',src:original.fix.code};
+    const left=records.filter((_,i)=>!(i%2));
+    const count=offset=>left.filter((_,i)=>records[2*i+offset].exit===0).length;
+    const actor=name=>'<span><img alt="" src="'+RSArtwork[name]+'"><span>'+esc(name)+'</span></span>';
+    const cell=i=>{
+      const row=records[i], ok=row.exit===0, label=ok?'2 replies':'Timeout';
+      return '<button data-run="'+i+'" class="'+(ok?'returned':'timed')+'" aria-label="'+
+        esc(row.order.join(' → ')+', '+(i%2?'after':'before')+', '+label)+'">'+icon(ok?'check':'clock',16)+label+'</button>';
+    };
+    const rows=left.map(({order},i)=>'<div class="studyRow"><div class="runOrder">'+
+      order.map(actor).join(icon('arrow',16))+'</div>'+cell(i*2)+cell(i*2+1)+'</div>').join('');
+    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Six arrival orders</h1><span class="runPlatform">'+esc(platform)+'</span></div>'+
+      '<div class="btns">'+btn('Reply ledger','ledgerBack','outline')+btn(icon('down')+'All records','studyFile','primary')+'</div></div>'+
+      '<div class="study"><section class="panel flow"><div class="studyRow studyTitles"><h2>Completed runs</h2>'+
+      ['Before','After'].map((name,i)=>'<div>'+name+'<b>'+count(i)+'<span> / 6</span></b></div>').join('')+'</div>'+
+      rows+'</section><section class="panel runDetail" id="runDetail" aria-live="polite"></section></div>';
+    on('ledgerBack',()=>captureView(captureInput?'local':'before'));
+    on('studyFile',()=>download(JSON.stringify(RSStudy,null,2)+'\n','study.json'));
+    function choose(i) {
+      const row=records[i], n=Math.floor(i/2), fixed=!!(i%2), stage=fixed?'After':'Before';
+      const log=RSAudit.audit(row.log), model=original.orders.rows[n];
+      const title=log.open?'Two requests still open':'Both clients got a reply';
+      const explanation=log.open?'The watchdog stopped the process after five seconds. Neither sender returned.':
+        'Both sends returned zero. All four tasks finished.';
+      if(location.protocol!=='blob:') history.replaceState(null,'','#runs/'+row.name);
+      $('logview').querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.run===i)));
+      const each=log.rows.map(({receive:q,settle:t},k)=>{
+        const pulse=q.op==='PULSE', label=pulse?'Pulse':t?'Replied':'Open';
+        return '<div class="runReceipt '+(pulse?'pulse':t?'done':'waiting')+'"><b>'+esc(row.order[k])+'</b>'+
+          '<span>'+esc(pulse?'rcvid 0':'rcvid '+q.id)+'</span><b>'+label+'</b></div>';
+      }).join('');
+      $('runDetail').innerHTML='<div class="runTitle"><b>'+stage+' the edit</b><code>Exit '+row.exit+'</code></div>'+
+        '<h2>'+title+'</h2><p>'+explanation+'</p><div class="runReceipts">'+each+'</div>'+
+        '<div class="prediction">Model prediction <b>'+esc(row.prediction==='ok'?'Pass':'RL01 · Lost reply')+'</b></div>'+
+        '<div class="btns">'+btn(icon('play',14)+'Model replay','studyReplay','primary')+
+        btn('View log','runLog','outline')+btn(icon('down',16)+'C pair','runKit','outline')+'</div>';
+      on('runLog',()=>modal('<h2>'+esc(row.order.join(' → '))+'</h2><p>'+stage+' the edit · '+esc(platform)+' · Exit '+row.exit+'</p>'+
+        '<pre class="records">'+esc(row.log)+'</pre>', ['Save log',()=>download(row.log,row.name+'.rlp')]));
+      on('runKit',()=>download(RSKit(original.p,C.parse(patched.src),model.schedule,model.order),'order-'+(n+1)+'.qnx.zip'));
+      on('studyReplay',()=>{
+        const source=fixed?patched:pair;
+        const replay=()=>{showBench();reviewing=false;setTrace('order'+n);play()};
+        if(item.src===source.src && !editing) replay();
+        else safe(()=>{if(load(source))replay()});
+      });
+    }
+    $('logview').querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>choose(+b.dataset.run));
+    choose(selected);
+  }
   function sampleBy(key){return samples.find(s=>s.key===key)}
   function contract(pulse) {
     const line=$('contract');
@@ -577,5 +649,7 @@
   load(samples[0]);
   if(hash==='#codelab') lesson(0);
   if(hash==='#captures') captureView();
+  const runLink=/^#runs(?:\/([1-6])-(before|after))?$/.exec(hash);
+  if(runLink)studyView(runLink[1]?(+runLink[1]-1)*2+Number(runLink[2]==='after'):2);
   new ResizeObserver(()=>{if(!$('bench').hidden)draw()}).observe($('stage'));
 })();

@@ -20,6 +20,12 @@ Download the repository and double-click **[index.html](index.html)**. The compl
 
 A green trace says something about one execution. **All paths pass** requires closing the reachable state graph under the [stated assumptions](docs/model.md). The checker rejects unsupported syntax. A state limit never yields a passing result.
 
+## Try to disprove the diagnosis
+
+Move the timer to the first or last slot. Then reverse the order of the sensors. [Inspect all twelve runs](https://wangyixiang666.github.io/replylab/#runs/2-before) to see which clients returned in each compiled experiment. The unmodified service finished in four of six orders. Both timeouts put the pulse in the middle. With the reset removed, both sensors received replies in every order.
+
+Each cell links to the recorded events, a model replay and the exact C sources. The included runs use a Linux pthread test double. [Repeat the study](docs/order-study.md) on Linux or build the same sources for a QNX 8.0 target.
+
 ## What runs where
 
 | Component | Runtime | Purpose |

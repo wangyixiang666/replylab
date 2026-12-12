@@ -39,8 +39,8 @@
     end.setUint32(16, size, true);
     return new Blob([...blocks, ...index, end], {type:'application/zip'});
   }
-  window.RSKit = function (before, after, schedule) {
-    const order = RSTarget.deliveryOrder(before, schedule);
+  window.RSKit = function (before, after, schedule, admissionOrder) {
+    const order = admissionOrder || RSTarget.deliveryOrder(before, schedule);
     const admission = order.map(i => before.tasks[i].name);
     const guide = [
       'ReplyLab | Compare two QNX 8.0 runs', '',
@@ -58,7 +58,7 @@
     ];
     return zip({
       'README.txt': guide.join('\n'),
-      'before.c': RSTarget.emit(before, schedule),
+      'before.c': RSTarget.emit(before, schedule, order),
       'after.c': RSTarget.emit(after, null, order),
       'before.slice.c': before.src,
       'after.slice.c': after.src,

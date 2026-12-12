@@ -26,5 +26,7 @@ jobs:
       - run: node test/differential.js
       - run: node test/differential.js --matrix
       - run: node test/integration.js
+      - run: node scripts/order-study.js host out/order-study
+      - run: node scripts/order-study.js verify out/order-study/study.json
       - run: diff -u evidence/oracle.json out/oracle/results.json
       - run: diff -u evidence/matrix.json out/oracle/matrix.json

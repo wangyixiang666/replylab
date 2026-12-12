@@ -2,8 +2,8 @@
    blocked, horizontal arrows are deliveries and settlements. */
 (function () {
   const palette = {
-    ready:'#9fb5af', done:'#b8fa95', receive:'#bfaef4', send:'#83d9ca',
-    reply:'#82b9ff', pulse:'#ffce7a', fault:'#ff8677', ink:'#122120'
+    ready:'#b8c8d8', done:'#87ebca', receive:'#cdb8fe', send:'#84dbef',
+    reply:'#97baf5', pulse:'#ffd085', fault:'#ff9485', ink:'#0e202b'
   };
   const esc = x => String(x).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s]);
   const clip = (s,n) => s.length > n ? s.slice(0,n - 1) + '…' : s;
@@ -46,8 +46,8 @@
         el('stop',{offset:1,'stop-color':color,'stop-opacity':0}));
       art += el('defs',{},halo)+el('ellipse',{cx,cy:ground*.56,rx:size*.75,ry:size*.54,fill:'url(#halo'+a+')'});
       labels+=el('image',{href:kind,x:cx-size/2,y:(ground-size*.777)/2+3,width:size,height:size*.777,class:'module'});
-      art += line(cx,header-2,cx,h-15,'#708681',1,{'stroke-dasharray':'2 6',opacity:.77});
-      labels += txt(cx,header-33,name,selected?'#fff':'#e1eee9',compact?12.5:15,600);
+      art += line(cx,header-2,cx,h-15,'#7490a4',1,{'stroke-dasharray':'2 6',opacity:.77});
+      labels += txt(cx,header-33,name,selected?'#fff':'#e5f0f7',compact?12.5:15,600);
       const status = mode.toUpperCase();
       const box = status.length*6.7 + 23;
       labels += rect(cx-box/2,header-26,box,20,8,color+'19') + txt(cx,header-12,status,color,11,600);
@@ -65,7 +65,7 @@
         tracks += line(cx,from,cx,to,c,n<=at?3:2,{opacity:n<=at?.96:.12});
       }
     }
-    if (at > 0) art += rect(7,y(at)-Math.min(22,pitch*.45),w-14,Math.min(44,pitch*.9),9,stop?'#ff85780e':'#b0e8d409');
+    if (at > 0) art += rect(7,y(at)-Math.min(22,pitch*.45),w-14,Math.min(44,pitch*.9),9,stop?'#ff988615':'#a0deff0d');
     if (!count) labels += txt(w/2,h*.60,'No kernel calls','#b3c4c0',15);
     for (let n = 1; n <= count; n++) {
       const e = trace[n].event;
@@ -75,7 +75,7 @@
       const isPulse = e.op === 'pulse' || d?.token === 0;
       const c = isPulse ? palette.pulse : isSettle ? (e.op === 'error' ? palette.pulse : palette.done) : palette.send;
       const actor = e.actor;
-      let piece = txt(17,row+4,String(n).padStart(2,'0'), n === at ? '#ffffff' : '#849b94',11);
+      let piece = txt(17,row+4,String(n).padStart(2,'0'), n === at ? '#ffffff' : '#8ea6b8',11);
       const from = d?.sender ?? actor, dest = d?.receiver ?? e.client;
       const x1 = x(from);
       let caption = e.api;

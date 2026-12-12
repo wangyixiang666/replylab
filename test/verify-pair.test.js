@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { verifyPair } = require('../scripts/verify-pair');
+const { verifyPair, verifyRun } = require('../scripts/verify-pair');
 
 // Entirely synthetic, including the target name, process IDs and timestamps.
 // The second reply completes after the first client has already returned.
@@ -89,4 +89,82 @@ test('reject damaged sessions, impossible IDs, wrong suffix calls and mismatched
     ['after', 'REPLY 9007199254740992', 'REPLY 9007199254740993'],
     ['after', 'REPLY', 'REPLY_ERR'], ['after', 'REPLY', 'ERROR'], ['after', '29 slice.c', '30 slice.c']
   ]);
+});
+
+// A separate synthetic fixture exercises every order without using the model to build a log.
+function syntheticRun(stage, names, lateTimer = false) {
+  const log = [], clients = [];
+  const stalled = stage === 'before' && names[1] === 'timer';
+  let seq = 0;
+  function probe(event, thread = 5) {
+    log.push('RLP1 ' + ++seq + ' 201 ' + thread + ' ' + seq * 10 + ' ' + event);
+  }
+  function reply() {
+    clients.forEach(({ actor, line, id }, i) => {
+      probe('REPLY ' + id + ' ' + ((stage === 'before' ? 29 : 28) + i) + ' slice.c');
+      log.push('RL ' + actor + ' ' + line + ' return 0', 'RL ' + actor + ' 0 done 0');
+    });
+  }
+  probe('BEGIN 0 0 -', 1);
+  for (const name of names) {
+    if (name === 'timer') {
+      if (clients.length === 2 && lateTimer) reply();
+      log.push('RL 2 14 pulse 17', 'RL 2 0 done 0');
+      if (clients.length === 2 && !lateTimer) reply();
+      probe('PULSE 0 21 slice.c');
+    } else {
+      const [actor, line] = name === 'camera' ? [0, 6] : [1, 10];
+      const id = 80 + clients.length;
+      clients.push({ actor, line, id });
+      log.push('RL ' + actor + ' ' + line + ' send 17');
+      probe('RECV ' + id + ' 21 slice.c');
+    }
+  }
+  if (names[2] !== 'timer' && !stalled) reply();
+  log.push('RL 3 0 done 0');
+  if (stalled) log.push('RL watchdog expired');
+  else probe('END 0 0 -', 1);
+  return log.join('\n') + '\n';
+}
+
+test('all six producer orders before and after require matching admissions and modeled outcomes', () => {
+  for (const stage of ['before', 'after']) {
+    for (const sensors of [['camera', 'lidar'], ['lidar', 'camera']]) {
+      for (const position of [0, 1, 2]) {
+        const names = sensors.slice();
+        names.splice(position, 0, 'timer');
+        const raw = syntheticRun(stage, names);
+        const run = verifyRun(stage, '201', raw, names);
+        const failed = stage === 'before' && position === 1;
+        assert.equal(run.exit, failed ? 124 : 0);
+        assert.equal(run.open, failed ? 2 : 0);
+        assert.equal(run.matched, failed ? 2 : 5);
+        assert.equal(run.events, failed ? 3 : 5);
+        assert.equal(run.finishedTasks, failed ? 2 : 4);
+        assert.equal(run.alignment, failed ? 'prefix' : 'full');
+        const swapped = names.map(n => n === 'timer' ? n : n === 'camera' ? 'lidar' : 'camera');
+        assert.throws(() => verifyRun(stage, '201', raw, swapped));
+        assert.throws(() => verifyRun(stage === 'before' ? 'after' : 'before', '201', raw, names));
+        if (position === 2) {
+          const late = syntheticRun(stage, names, true);
+          assert.deepEqual(verifyRun(stage, '201', late, names), run);
+        }
+      }
+    }
+  }
+});
+
+test('reject premature client returns, unexpected timer timing and invalid run selectors', () => {
+  const names = ['lidar', 'camera', 'timer'];
+  const raw = syntheticRun('before', names, true);
+  const verify = log => verifyRun('before', '201', log, names);
+  assert.throws(() => verify(raw.replace(/RL 1 10 return 0\n/, '').replace('RLP1 4', 'RL 1 10 return 0\nRLP1 4')));
+  assert.throws(() => verify(raw.replace('RL 3 0 done 0\n', '').replace('RLP1 6', 'RL 3 0 done 0\nRLP1 6')));
+  assert.throws(() => verify(raw.replace('REPLY 81 30', 'PULSE 0 21').replace('60 PULSE 0 21', '60 REPLY 81 30')));
+  assert.throws(() => verifyRun('unknown', '201', raw, names));
+  assert.throws(() => verifyRun('before', 201, raw, names));
+  for (const bad of [null, [], 'lidar,camera,timer', ['camera', 'camera', 'timer'], [...names, 'fusion']])
+    assert.throws(() => verifyRun('before', '201', raw, bad));
+  assert.deepEqual(verifyRun('before', '101', syntheticPair().before),
+    verifyRun('before', '101', syntheticPair().before, ['camera', 'timer', 'lidar']));
 });
