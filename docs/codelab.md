@@ -52,9 +52,24 @@ For a second route, reopen the original sample, select **Review fix**, and compa
 
 **Design question** — What if a tick means the old frame expired? Retaining the old frame may violate your application contract. If the client must be notified, settle it explicitly with a suitable error before dropping the ID. Decide how the next unpaired frame will finish. A protocol checker cannot decide that policy for you.
 
-## 5. Solve a different problem
+## 5. Read a QNX thread snapshot
 
-Open **Codelab → Challenge**. A display receives one sensor request and one pulse. Edit the reply handling only. The exercise runs the checker against your source. It also verifies that the two receives remain and the sensor actually receives a successful response. Test your change before opening the hint.
+Open [On target](https://wangyixiang666.github.io/replylab/#codelab/target). A watchdog stopped the program after five seconds. A slow server could also cause a timeout. Use the state of each thread to decide whether the server was still working.
+
+1. Select every thread waiting for a message reply, then choose **Check threads**. The last column changes meaning with the state. In the [QNX pidin reference](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/p/pidin.html), look up JOIN and REPLY.
+2. Open **View log**. Find the first RECV row. Its fourth field is the receiver's thread ID. Find that thread in the snapshot. Can it still send the missing reply?
+3. Choose **Compare repair**. Look for two distinct positive IDs and the pulse with ID zero. Confirm both client returns and the final exit status in **View log**.
+
+<details>
+<summary>Read the sample with me</summary>
+
+T1 is waiting for T2 to finish. T2 and T3 are waiting for replies from PID 32773. The receiver in the probe records was T5. It was already DEAD when the sample was taken. The repaired process has a different PID. Both clients return zero, and all four tasks finish. The names in the comparison come from the experiment's sender records. A lone server log cannot assign these IDs to specific sensors.
+
+</details>
+
+## 6. Solve a different problem
+
+Open the [display challenge](https://wangyixiang666.github.io/replylab/#codelab/challenge). A display receives one sensor request and one pulse. Edit the reply handling only. The exercise runs the checker against your source. It also verifies that the two receives remain and the sensor actually receives a successful response. Test your change before opening the hint.
 
 <details>
 <summary>Check your answer</summary>
@@ -69,7 +84,7 @@ Both input orders should pass. A comparison against zero works here under the mo
 
 </details>
 
-## 6. Keep a regression test
+## 7. Keep a regression test
 
 With Node.js 22 or 24, run this from the project root. The first check intentionally exits 1. Keep the resulting files.
 
@@ -79,7 +94,7 @@ node cli.js replay out/lesson/trace.json
 node cli.js compare examples/pair.c out/lesson/patched.slice.c
 ```
 
-The replay confirms the saved failing prefix. The comparison checks the proposed change. For a target experiment, choose **Export → QNX test pair** from the initial camera-first failure. [Build both generated C experiments](target.md) and inspect their logs in **Captures**. The two example logs default to QNX OS 8.0.0 in QEMU. Open the [serial transcript](../evidence/qnx/serial.txt) at `RL-TIDS`. Which threads were waiting for the server? Compare those rows with the two `return 0` lines in the repaired run. Use the platform selector to repeat the exercise with Linux recordings.
+The replay confirms the saved failing prefix. The comparison checks the proposed change. In **On target → Build & run**, download [both C experiments](target.md). Their hashes match the first two entries in the [source list](../evidence/qnx/source-sha256.txt). Use **View log → Download serial.txt** to save the original guest recording. Verify it with `node scripts/serial.js serial.txt` from the repository root.
 
 For a stronger test, [repeat all six orders](order-study.md) using **Captures → 12 runs → Repeat**. Predict which two runs should time out before opening the records. Check whether the server finished in each case. If the watchdog fired before the server completed, a slow process is still a possible explanation.
 

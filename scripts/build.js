@@ -9,11 +9,19 @@ function build(file = null) {
   const serial='evidence/qnx/serial.txt';
   let target=null;
   if(fs.existsSync(path.resolve(__dirname,'..',serial))) {
-    const {pair,study}=require('./serial').parseSerial(read(serial));
+    const {pair,study,comparison}=require('./serial').parseSerial(read(serial));
     // Keep the single-server view separate from the driver. Including sender
     // names there would give a misleading answer to "Which sensor was first?".
     const server=log=>log.trimEnd().split('\n').filter(l=>l.startsWith('RLP1 ')||l==='RL watchdog expired').join('\n')+'\n';
-    target={study,captures:{before:server(pair.before),after:server(pair.after)}};
+    const threads=require('../src/verify').pidinThreads(pair.threads,comparison.before.pid);
+    const receiver=require('../src/audit').audit(pair.before).rows[0].receive.thread;
+    if(threads.length!==5 || comparison.before.sampledReplyThreads!==2 ||
+       !threads.some(row=>row.tid===receiver && row.state==='DEAD') ||
+       threads.some(row=>row.state==='REPLY' && row.blocked!==comparison.before.pid))
+      throw Error('The target lesson requires the recorded pidin sample with two clients and a finished receiver.');
+    const transcript=read(serial);
+    target={study,captures:{before:server(pair.before),after:server(pair.after)},
+      lesson:{comparison,threads,receiver,transcript}};
   }
   const samples = [
     ['pair', 'Sensor pairing'], ['cycle', 'Nested callback'], ['pulse', 'Pulse handling'],

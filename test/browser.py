@@ -265,10 +265,56 @@ def run():
         click('#theme')
         shot('light-contract')
         click('#theme')
-        for i in range(5):
+        for i in range(4):
             click('[data-c="'+str(i)+'"]')
             click('[data-q="1"]')
             assert text('#answer').startswith('Correct')
+        click('[data-c="4"]')
+        assert page.url.endswith('#codelab/target')
+        page.reload()
+        assert 'pidin -p 32773 threads' in text('#sessionTitle')
+        assert page.locator('[data-tid]').count()==5
+        shot('target')
+        click('#experiment')
+        assert 'Select each' in text('#answer')
+        for tid,expected in [('1','joining T2'),('5','already finished')]:
+            click(f'[data-tid="{tid}"]')
+            click('#experiment')
+            assert expected in text('#answer')
+            click(f'[data-tid="{tid}"]')
+        click('[data-tid="2"]')
+        click('#experiment')
+        assert 'Another thread' in text('#answer')
+        page.locator('[data-tid="3"]').press('Space')
+        click('#experiment')
+        assert 'T2 and T3' in text('#answer') and 'T5' in text('#answer')
+        shot('threads')
+        click('#guestLog')
+        assert 'RL-TIDS' in text('#modal') and 'RL-EXIT after 65541 0' in text('#modal')
+        with page.expect_download() as dl:
+            click('#accept')
+        assert dl.value.path().read_bytes()==(ROOT/'evidence/qnx/serial.txt').read_bytes()
+        click('#buildGuest')
+        assert 'qcc -Vgcc_ntox86_64' in text('#modal')
+        with page.expect_download() as dl:
+            click('#accept')
+        with zipfile.ZipFile(dl.value.path()) as kit:
+            assert kit.testzip() is None
+            for line in (ROOT/'evidence/qnx/source-sha256.txt').read_text().splitlines()[:2]:
+                sha,name=line.split()
+                assert hashlib.sha256(kit.read(name)).hexdigest()==sha
+        click('#experiment')
+        assert 'PID 65541' in text('#sessionTitle') and 'Exit 124 became exit 0' in text('#answer')
+        assert 'REPLY · L28' in text('#repairedRows') and 'REPLY · L29' in text('#repairedRows')
+        assert '4611967497699196929' in text('#repairedRows') and 'No reply due' in text('#repairedRows')
+        shot('repaired-threads')
+        click('#theme')
+        shot('repaired-threads-light')
+        click('#theme')
+        click('#experiment')
+        assert page.locator('[data-tid][aria-pressed=true]').count()==2
+        click('[data-tid="2"]')
+        assert text('#answer')=='' and text('#experiment')=='Check threads'
         click('[data-c="5"]')
         click('#experiment')
         assert 'pulse' in text('#grade')
@@ -280,7 +326,17 @@ def run():
         click('#model')
         assert 'finite' in text('#modal')
         click('#dismiss')
+        assert page.url.endswith('#codelab/challenge')
+        page.goto((ROOT/'index.html').as_uri()+'#codelab/target')
+        page.locator('#threadRows').wait_for()
+        page.goto((ROOT/'index.html').as_uri()+'#host-runs/4-before')
+        page.locator('[data-run="6"][aria-pressed=true]').wait_for()
+        assert 'Linux pthread test double' in text('#sourcePicker')
+        page.goto((ROOT/'index.html').as_uri()+'#runs/4-after')
+        page.locator('[data-run="7"][aria-pressed=true]').wait_for()
+        assert 'QNX 8.0.0' in text('#sourcePicker')
         page.goto((ROOT/'index.html').as_uri()+'#codelab')
+        page.locator('#frameTab').wait_for()
         page.reload()
         assert 'Who owes a reply?' in text('#lab')
         click('#experiment')
@@ -299,10 +355,23 @@ def run():
             click('#dismiss')
             assert page.evaluate('''()=>[...document.querySelectorAll('.studyRow, .runOrder, .runDetail')].every(el=>el.scrollWidth<=el.clientWidth+1)'''), ('table',w)
             if w==390:page.screenshot(path=str(OUT/'study-mobile.png'), full_page=True)
+            click('#learn')
+            click('[data-c="4"]')
+            for part in ['threads','repair']:
+                assert page.evaluate('''()=>document.documentElement.scrollWidth<=innerWidth &&
+                    [...document.querySelectorAll('.threadLab,.threadTop,.threadLab button,#repairedRows>div,.threadLab~.btns')].every(el=>el.scrollWidth<=el.clientWidth+1)'''),(w,part)
+                if w in (390,1024):page.screenshot(path=str(OUT/f'{part}-{w}.png'), full_page=True)
+                if part=='threads':
+                    for tid in [2,3]:click(f'[data-tid="{tid}"]')
+                    click('#experiment')
+                    click('#experiment')
+            click('#guestLog')
+            assert page.evaluate('document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1')
+            click('#dismiss')
             click('#home')
         assert errors==[],errors
         assert net==[],net
-        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lessons, twelve run logs and C hashes, QNX kit, raw import and incomplete evidence, six viewport sizes, no network requests')
+        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lessons, pidin lab, paired C source hashes, serial bytes, twelve run logs and C hashes, QNX kit, raw import and incomplete evidence, six viewport sizes, no network requests')
         browser.close()
 
 if __name__=='__main__':

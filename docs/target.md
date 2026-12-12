@@ -40,11 +40,11 @@ echo $?
 echo $?
 ```
 
-Expected behavior for this example, subject to native validation:
+### Observations from the QNX OS 8.0.0 guest
 
 * The camera arrives first. The gate advances after the actual receive returns. The timer enters next. The remaining producer is free to send after the second receive. Both binaries use the same gated prefix.
-* The original is expected to hit a five-second watchdog and exit 124. Inspect the two positive receive IDs, the intervening pulse and any missing replies. A watchdog expiry alone cannot diagnose a deadlock.
-* The patched binary should record two positive IDs, the same zero, two successful replies, an END marker and exit 0. Verify every client return and the absence of API failures.
+* The original hit its five-second watchdog and exited with 124. Inspect the two positive receive IDs, the intervening pulse and the missing replies. A watchdog expiry alone cannot diagnose a deadlock. The [thread exercise](https://wangyixiang666.github.io/replylab/#codelab/target) shows the separate sample of thread states.
+* The patched binary recorded two positive IDs, the same zero, two successful replies, an END marker and exit 0. Verify every client return and the absence of API failures in your own run.
 
 The generator uses [ChannelCreate](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html) with private and fixed-priority flags. [ConnectAttach](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/connectattach.html) uses a local side channel. The producer gate applies only to a single channel with one receiver that never sends. Other examples run freely. The gate constrains delivery order and cannot reproduce all scheduler decisions.
 

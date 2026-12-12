@@ -4,7 +4,18 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs');
 const {parseSerial,programs,prepare}=require('../scripts/serial');
+const {pidinThreads}=require('../src/verify');
 const os=require('node:os');
+
+test('pidin thread names cannot be mistaken for states or repeated for one process',()=>{
+  const sample='101 2 ./before REPLY JOIN 3\n101 3 ./before 3 REPLY 101\n102 3 ./after 3 REPLY 102\n101 5 ./before 5 DEAD\n';
+  assert.deepEqual(pidinThreads(sample,'101'),[
+    {tid:'2',state:'JOIN',blocked:'3'},
+    {tid:'3',state:'REPLY',blocked:'101'},
+    {tid:'5',state:'DEAD',blocked:''}
+  ]);
+  assert.throws(()=>pidinThreads(sample+'101 2 ./before REPLY DEAD\n','101'),/Duplicate/);
+});
 
 test('the QNX serial excerpt reproduces the published study and the two REPLY threads',t=>{
   const dir=path.join(__dirname,'../evidence/qnx');

@@ -628,8 +628,95 @@
       '<div><b>'+(pulse?'MsgSendPulse':'MsgSend')+'</b><i></i><span>'+(pulse?'0 · No reply':'Positive ID · Reply due')+'</span></div>'+
       '<img src="'+RSArtwork.chip+'" alt="Fusion server">';
   }
+  function threadQuestion({threads,comparison:c}) {
+    const rows=threads.map(({tid,state,blocked})=>
+      '<button data-tid="'+esc(tid)+'" aria-pressed="false" aria-label="Thread '+esc(tid)+', '+esc(state)+
+      (blocked?', blocked on '+esc(blocked):'')+'"><i>'+icon('check',14)+'</i><b>'+esc(tid)+'</b><span>'+esc(state)+'</span><span>'+esc(blocked||'—')+'</span></button>'
+    ).join('');
+    return '<p id="question">A timer pulse arrived between two frames on '+esc(RSGuest.study.platform.split(' ').slice(0,2).join(' '))+
+      ' in QEMU. Select every thread waiting for a <b>message reply</b> in this snapshot.</p>'+
+      '<section class="threadLab" aria-label="QNX experiment"><div class="threadTop">'+
+      '<strong id="sessionTitle">'+icon('terminal',18)+'pidin -p '+esc(c.before.pid)+' threads</strong>'+
+      btn('View log','guestLog','')+'</div><div id="threadRows"><div class="threadCols" aria-hidden="true"><i></i><span>TID</span><span>State</span><span>Blocked on</span></div>'+
+      rows+'</div><div id="repairedRows" hidden></div></section>';
+  }
+  function wireThreadQuestion({threads,receiver,comparison:c,transcript}) {
+    const selected=new Set(), answer=$('answer'), action=$('experiment');
+    let solved=false, repaired=false;
+    const nodes=$('threadRows').querySelectorAll('button');
+    const question=$('question').innerHTML, title=$('sessionTitle').innerHTML;
+    const result=()=>'Correct. '+threads.filter(t=>t.state==='REPLY').map(t=>'T'+t.tid).join(' and ')+
+      ' need a reply from process '+c.before.pid+'. The receive records identify T'+receiver+
+      ' as the server. It had already finished when pidin took this sample.';
+    on('guestLog',()=>{
+      const pair=transcript.split('RL-START 1-before\n')[0].replace('RL-SERIAL-BEGIN\n','');
+      modal('<h2>QNX serial recording</h2><p>The first two runs are shown here. Download the full recording to check all 14 programs.</p>'+
+        '<pre class="records">'+esc(pair.trimEnd())+'</pre>',
+        ['Download serial.txt',()=>download(transcript,'serial.txt')]);
+    });
+    on('buildGuest',()=>{
+      modal('<h2>Run the same pair</h2><p>Extract the ZIP. In a QNX SDP 8.0 environment, build both programs for x86-64.</p>'+
+        '<pre class="records">qcc -Vgcc_ntox86_64 -std=gnu11 -o before before.c\nqcc -Vgcc_ntox86_64 -std=gnu11 -o after after.c</pre>'+
+        '<p>Copy them to a QNX OS 8.0 test target. Run each program and check its exit code.</p>'+
+        '<pre class="records">./before 2&gt;before.rlp\necho $?\n./after 2&gt;after.rlp\necho $?</pre>'+
+        '<p>Open the logs in <b>Captures</b>. The watchdog exits with 124 after five seconds. A timeout alone cannot explain the wait. Check the delivery order and whether the server finished.</p>'+
+        '<p><a href="https://github.com/wangyixiang666/replylab/blob/main/docs/serial.md" target="_blank" rel="noreferrer">Build the QEMU guest ↗</a></p>',
+        ['Download C pair',()=>{
+          const {p,twin,fix}=R.analyze(sampleBy('pair').src);
+          download(RSKit(p,C.parse(fix.code),twin.bad),'pair.qnx.zip');
+        }]);
+    });
+    for(const button of nodes)button.onclick=()=>{
+      const {tid}=button.dataset;
+      if(selected.has(tid))selected.delete(tid);else selected.add(tid);
+      button.setAttribute('aria-pressed',String(selected.has(tid)));
+      action.textContent='Check threads';
+      solved=false;
+      answer.textContent='';
+    };
+    function compare() {
+      repaired=!repaired;
+      $('lab').querySelector('h1').textContent=repaired?'Both clients got a reply':'Who is still waiting?';
+      hidden('threadRows',repaired);
+      hidden('repairedRows',!repaired);
+      action.textContent=repaired?'Show threads':'Compare repair';
+      $('question').innerHTML=repaired?'With the reset removed, the same three deliveries reach the server. Follow each positive receive ID to its reply.':question;
+      $('sessionTitle').innerHTML=repaired?icon('terminal',18)+'after · PID '+esc(c.after.pid):title;
+      if(!repaired){answer.textContent=result();return}
+      // This is the repaired run's probe and driver output. Only the first
+      // process was sampled by pidin. The server log alone omits sender names.
+      const rows=RSAudit.audit(RSGuest.captures.after).rows;
+      $('repairedRows').innerHTML=rows.map(({receive,settle},i)=>{
+        const actor=c.order[i];
+        return '<div><img alt="" src="'+RSArtwork[actor]+'"><b>'+esc(actor)+'</b><span>'+
+          esc(receive.op)+' '+esc(receive.id)+'</span><strong class="'+(settle?'settled':'tick')+'">'+
+          (settle?'REPLY · L'+esc(settle.line):'No reply due')+'</strong></div>';
+      }).join('');
+      answer.textContent='The driver recorded '+c.after.successfulReturns+' successful sends and all '+c.after.finishedTasks+
+        ' tasks finishing. Exit '+c.before.exit+' became exit '+c.after.exit+'. The timer pulse needed no reply.';
+    }
+    action.onclick=()=>{
+      if(solved){compare();return}
+      const wrong=threads.find(t=>selected.has(t.tid)&&t.state!=='REPLY');
+      if(wrong){
+        answer.textContent=wrong.state==='JOIN'
+          ? 'T'+wrong.tid+' is joining T'+wrong.blocked+'. It is waiting for that thread to finish.'
+          : 'T'+wrong.tid+' has already finished. Look for threads waiting inside MsgSend.';
+        return;
+      }
+      if(threads.some(t=>t.state==='REPLY'&&!selected.has(t.tid))){
+        answer.textContent=selected.size?'Another thread is waiting for the same process.':'Select each client that has sent a message and still needs a reply.';
+        return;
+      }
+      solved=true;
+      answer.textContent=result();
+      action.textContent='Compare repair';
+    };
+  }
+  const chapters=['','order','repair','callback','target','challenge'];
   function lesson(n) {
-    if(location.hash!=='#codelab' && location.protocol!=='blob:')history.replaceState(null,'','#codelab');
+    const fragment='#codelab'+(n?'/'+chapters[n]:'');
+    if(location.hash!==fragment && location.protocol!=='blob:')history.replaceState(null,'',fragment);
     hidden('logview',true);$('captures').classList.remove('active');
     stop();chapter=n;hidden('bench',true);hidden('lab',false);
     $('home').classList.remove('active');$('learn').classList.add('active');
@@ -665,13 +752,17 @@
         '<textarea id="exercise" spellcheck="false" aria-label="Challenge source"></textarea><div id="grade"></div>',
         [],0,'']
     ];
-    const [title,h,key,body,answers,correct,why]=lessons[n];
+    const lab=n===4 && RSGuest?.lesson;
+    const [title,h,key,body,answers,correct,why]=lab
+      ? ['On target','Who is still waiting?','pair',threadQuestion(lab),[]]
+      : lessons[n];
     $('lab').innerHTML='<section class="lesson"><div class="chapters">'+lessons.map((entry,i)=>'<button data-c="'+i+'" class="'+(n===i?'active':'')+'"><span>0'+(i+1)+'</span>'+entry[0]+'</button>').join('')+
       '</div><article><h1>'+h+'</h1>'+body.replaceAll('\\n','\n')+
       '<div class="quiz">'+answers.map((s,i)=>'<button class="outline" data-q="'+i+'">'+s+'</button>').join('')+'</div><p id="answer" aria-live="polite"></p>'+
-      '<div class="btns">'+btn(n===5?'Check my fix':'Open experiment '+icon('arrow'),'experiment','primary')+
-      (n===5?btn('Hint','hint','outline'):'')+btn(n===5?'Start over':'Next lesson '+icon('arrow'),'advance','outline')+'</div></article></section>';
+      '<div class="btns">'+btn(n===5?'Check my fix':lab?'Check threads':'Open experiment '+icon('arrow'),'experiment','primary')+
+      (n===5?btn('Hint','hint','outline'):lab?btn('Build &amp; run','buildGuest','outline'):'')+btn(n===5?'Start over':'Next lesson '+icon('arrow'),'advance','outline')+'</div></article></section>';
     $('lab').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>lesson(+b.dataset.c));
+    $('lab').querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'});
     if(n===0){
       contract(false);
       on('frameTab',()=>contract(false));
@@ -680,6 +771,7 @@
     $('lab').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('answer').textContent=(+b.dataset.q===correct?'Correct. ':'Try again. ')+why});
     on('advance',()=>lesson((n+1)%lessons.length));
     on('experiment',()=>safe(()=>load(sampleBy(key))));
+    if(lab)wireThreadQuestion(lab);
     if(n===5){
       const original=sampleBy(key).src;
       $('exercise').value=window.exerciseDraft??original;
@@ -713,11 +805,23 @@
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(at+(e.key==='ArrowRight'?1:-1))}
     if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
   });
-  const hash=location.hash;
+  function openSection(hash) {
+    hidden('menu',true);
+    if(hash==='#codelab'||hash.startsWith('#codelab/')){
+      const chapterId=chapters.indexOf(hash.slice('#codelab/'.length));
+      return lesson(Math.max(0,chapterId));
+    }
+    const runLink=/^#(?:host-)?runs(?:\/([1-6])-(before|after))?$/.exec(hash);
+    if(runLink||/^#(?:host-)?captures$/.test(hash)){
+      example=RSGuest&&!hash.startsWith('#host-')?RSGuest:hostRun;
+      if(runLink)return studyView(runLink[1]?(+runLink[1]-1)*2+Number(runLink[2]==='after'):2);
+      return captureView();
+    }
+    if(!hash){showBench();draw()}
+  }
+  const initial=location.hash;
   load(samples[0]);
-  if(hash==='#codelab') lesson(0);
-  if(/^#(?:host-)?captures$/.test(hash)) captureView();
-  const runLink=/^#(?:host-)?runs(?:\/([1-6])-(before|after))?$/.exec(hash);
-  if(runLink)studyView(runLink[1]?(+runLink[1]-1)*2+Number(runLink[2]==='after'):2);
+  if(initial)openSection(initial);
+  window.addEventListener('hashchange',()=>openSection(location.hash));
   new ResizeObserver(()=>{if(!$('bench').hidden)draw()}).observe($('stage'));
 })();

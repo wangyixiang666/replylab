@@ -457,5 +457,46 @@ button:focus-visible{outline-color:var(--accent)}
 #seek{background:linear-gradient(to right,var(--mint) var(--done),#384c61 var(--done))}
 #seek::-moz-range-thumb{background:#defff4;border:0;height:14px;width:14px;box-shadow:0 0 0 4px #8ce7c616}
 #contract{--signal:var(--aqua)}#contract.tick{--signal:var(--yellow)}
+.threadLab{background:radial-gradient(ellipse at 12% 0,#1b3948,#0a1824 94%);border:1px solid #30505e;border-radius:15px;color:#eff7ff;padding:0 16px 14px;margin-bottom:16px}
+.threadTop,.threadTop strong{display:flex;align-items:center;gap:10px}
+.threadTop{justify-content:space-between;padding:14px 8px;border-bottom:1px solid #a7d6e324}
+.threadTop strong{font:600 15px/1.5 var(--mono);color:var(--aqua)}
+.threadTop button{border:1px solid #aed4ec49;padding:6px 12px}
+.threadTop button:hover,#threadRows button:hover{background:#85bfe11a}
+.threadCols,#threadRows button{display:grid;width:100%;grid-template-columns:24px .8fr 1.5fr 1.2fr;gap:12px;text-align:left;padding:0 10px;align-items:center;min-height:42px}
+.threadCols{color:#adc5d6;font-size:13px;font-weight:600}
+#threadRows button{font:500 15px/1.35 var(--mono);border:1px solid transparent}
+#threadRows button i{display:grid;place-items:center;width:18px;height:18px;border:1px solid #90aab9;border-radius:5px;color:transparent}
+#threadRows button[aria-pressed=true]{background:#163f43;color:var(--mint);border-color:#84ecd975}
+#threadRows button[aria-pressed=true] i{border-color:var(--mint);background:var(--mint);color:#0b2533}
+.threadLab button:focus-visible{outline-color:var(--aqua)}
+#repairedRows>div{display:grid;grid-template-columns:62px 1fr 2.9fr 1.4fr;align-items:center;gap:11px;padding:16px 9px}
+#repairedRows>div+div{border-top:1px solid #a7d6e324}
+#repairedRows img{width:100%}
+#repairedRows b{text-transform:capitalize}
+#repairedRows span,#repairedRows strong{font:600 14px/1.6 var(--mono)}
+#repairedRows strong{text-align:right;color:var(--mint)}
+#repairedRows strong.tick{color:var(--yellow)}
+@media(max-width:1100px){
+ #repairedRows>div{grid-template-columns:54px 1fr auto;gap:3px 14px;padding:13px 5px}
+ #repairedRows img{grid-row:1/3}
+ #repairedRows span{grid-area:2/2/3/4}
+}
+@media(max-width:620px){
+ .threadLab{padding:0 7px 10px}
+ .threadTop,.threadTop strong{gap:5px;font-size:12px}
+ .threadTop{padding:11px 4px}
+ .threadTop strong svg{display:none}
+ .threadTop button{padding:6px;font-size:12px}
+ .threadCols,#threadRows button{grid-template-columns:21px .7fr 1.2fr 1.3fr;gap:6px;padding:0 5px}
+ .threadCols{font-size:12px}
+ #threadRows button{font-size:14px;min-height:44px}
+ #repairedRows>div{grid-template-columns:36px 1fr auto;gap:5px}
+ #repairedRows b{font-size:14px}
+ #repairedRows span,#repairedRows strong{font-size:12px;overflow-wrap:anywhere}
+ .lesson article:has(.threadLab){padding:18px 13px}
+ .threadLab~.btns{flex-wrap:wrap;justify-content:flex-start}
+ .threadLab~.btns button{font-size:13px;padding-inline:10px}
+}
 @media(max-width:600px){#theme{width:28px;min-height:32px;padding:0}.tools{gap:2px}}
 @media(max-width:376px){#openFile{font-size:11.5px;padding:0 4px}.tools #export{padding:0 6px}}

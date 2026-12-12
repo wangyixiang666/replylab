@@ -101,6 +101,19 @@
       pulses: log.pulses, alignment: expected.extent, matched: expected.matched, events: alignment.events };
   }
 
+  // Only the pidin threads format from the generated, single-word task names.
+  // A thread called "REPLY" is not necessarily blocked in that state.
+  function pidinThreads(text,pid) {
+    const rows = new Map();
+    for (const line of (text || '').split(/\r?\n/)) {
+      const [process,tid,exe,name,state,blocked=''] = line.trim().split(/\s+/);
+      if (process !== pid || !/^[1-9]\d*$/.test(tid) || !state) continue;
+      check(!rows.has(tid),'Duplicate thread in the pidin sample.');
+      rows.set(tid,{tid,state,blocked});
+    }
+    return [...rows.values()];
+  }
+
   function verifyPair({ uname, status, before, after, threads }) {
     const target = normalize(uname);
     check(/^QNX 8\.0(?:\.\d+)* \S+ x86_64$/.test(target), 'Expected QNX 8.0 and processor x86_64 in uname.txt.');
@@ -112,12 +125,8 @@
       catch (err) { throw new Error(stage + '.rlp: ' + err.message); }
     }
     // pidin availability, permissions and the sampling instant vary across target images.
-    const tids = new Set();
-    for (const line of (threads || '').split(/\r?\n/)) {
-      const [pid, tid, ...fields] = line.trim().split(/\s+/);
-      if (pid === exits[1] && /^\d+$/.test(tid) && fields.includes('REPLY')) tids.add(tid);
-    }
-    result.before.sampledReplyThreads = threads?.trim() ? tids.size : null;
+    result.before.sampledReplyThreads = threads?.trim()
+      ? pidinThreads(threads,exits[1]).filter(row=>row.state==='REPLY').length : null;
     return result;
   }
 
@@ -165,5 +174,5 @@
     });
     return { format: 'replylab/order-study/1', platform, records };
   }
-  return { verifyPair, verifyRun, readRecords, checkPlatform, host };
+  return { verifyPair, verifyRun, readRecords, checkPlatform, host, pidinThreads };
 });

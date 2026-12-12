@@ -24,7 +24,7 @@ A green trace says something about one execution. **All paths pass** requires cl
 
 Move the timer to the first or last slot. Then reverse the order of the sensors. [Inspect all twelve runs](https://wangyixiang666.github.io/replylab/#runs/2-before) to see which clients returned in each compiled experiment. The unmodified service finished in four of six orders. Both timeouts put the pulse in the middle. With the reset removed, both sensors received replies in every order.
 
-**Recorded on QNX OS 8.0.0 in QEMU.** In the [separate test pair](evidence/qnx/serial.txt), `pidin` caught threads 2 and 3 in REPLY after the server had finished. Both sends returned zero in the repaired program. [Rebuild the image](docs/serial.md) or check the original transcript with `node scripts/serial.js evidence/qnx/serial.txt`.
+**Recorded on QNX OS 8.0.0 in QEMU.** [Read the thread snapshot](https://wangyixiang666.github.io/replylab/#codelab/target) from the [separate test pair](evidence/qnx/serial.txt). Select the clients still waiting after the server finished. Compare their wait with the repaired run, where both sends returned zero. [Rebuild the image](docs/serial.md) or check the original transcript with `node scripts/serial.js evidence/qnx/serial.txt`.
 
 Each cell links to the recorded events, a model replay and the exact C sources. Use the platform selector to compare the [Linux pthread recordings](https://wangyixiang666.github.io/replylab/#host-runs/2-before) for the same order. [Repeat the study](docs/order-study.md) with your own runs.
 

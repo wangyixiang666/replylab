@@ -12,6 +12,8 @@ node scripts/verify-pair.js replay-results/pair-run
 node scripts/order-study.js verify replay-results/study.json
 ```
 
+For a quick inspection, open the [thread exercise](https://wangyixiang666.github.io/replylab/#codelab/target). **View log** shows the first two processes. Its download contains all 14 runs and is identical to `evidence/qnx/serial.txt`.
+
 Open [Captures](https://wangyixiang666.github.io/replylab/#runs/2-before) and compare the two cells for **camera → timer → lidar**. To inspect your own capture, select **Repeat → Choose files** and select all 14 files in `replay-results/records`. The separate pair in `pair-run` can also be checked in the reply ledger, one .rlp file at a time.
 
 ## Read the sample
