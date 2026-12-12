@@ -22,6 +22,7 @@
   function applyTheme(dark) {
     const button=$('theme');
     document.documentElement.dataset.theme=dark?'dark':'light';
+    document.querySelector('meta[name="theme-color"]').content=dark?'#0c1621':'#ffffff';
     button.innerHTML=icon(dark?'sun':'moon',19);
     button.title=dark?'Use light mode':'Use dark mode';
     button.setAttribute('aria-label',button.title);
@@ -57,20 +58,46 @@
       modal('<h2>Replace your changes?</h2><p>Export the current source first if you want to keep a copy.</p>',['Replace',fn]);
     else fn();
   }
+  function closeMenu(restore=false) {
+    const m=$('menu');
+    if(m.hidden)return;
+    const trigger=$(m.dataset.for);
+    m.hidden=true;
+    trigger?.setAttribute('aria-expanded','false');
+    if(restore)trigger?.focus({preventScroll:true});
+  }
   function menu(id,entries,right=false) {
     const m=$('menu'), r=$(id).getBoundingClientRect();
-    if (!m.hidden && m.dataset.for===id) { m.hidden=true;return; }
+    if (!m.hidden && m.dataset.for===id) return closeMenu(true);
+    closeMenu();
     m.dataset.for=id;
+    $(id).setAttribute('aria-expanded','true');
+    m.setAttribute('aria-labelledby',id);
     m.innerHTML=entries.map((e,i)=>e?'<button data-idx="'+i+'" role="menuitem">'+e[0]+(e[2]?'<small>'+esc(e[2])+'</small>':'')+'</button>':'<hr>').join('');
     m.hidden=false;
+    m.style.left='10px';
     m.style.left=Math.max(10,Math.min(innerWidth-m.offsetWidth-10,right?r.right-m.offsetWidth:r.left))+'px';
     m.style.top=Math.max(8,Math.min(innerHeight-m.offsetHeight-10,r.bottom+7))+'px';
-    m.onclick=e=>{const b=e.target.closest('button');if(b){m.hidden=true;entries[+b.dataset.idx][1]()}};
+    m.onclick=e=>{const b=e.target.closest('button');if(b){closeMenu(true);entries[+b.dataset.idx][1]()}};
+    const options=Array.from(m.querySelectorAll('button'));
+    m.onkeydown=e=>{
+      const i=options.indexOf(document.activeElement);
+      const next={ArrowDown:(i+1)%options.length,ArrowUp:(i+options.length-1)%options.length,Home:0,End:options.length-1};
+      if(Object.hasOwn(next,e.key)){
+        e.preventDefault();
+        options[next[e.key]].focus();
+      }
+    };
+    m.scrollTop=0;
+    options[0]?.focus({preventScroll:true});
   }
-  document.addEventListener('pointerdown',e=>{
+  function outsideMenu(e){
     const m=$('menu');
-    if(!m.hidden&&!m.contains(e.target)&&!$(m.dataset.for).contains(e.target)) m.hidden=true;
-  });
+    if(!m.hidden&&!m.contains(e.target)&&!$(m.dataset.for)?.contains(e.target))closeMenu();
+  }
+  document.addEventListener('pointerdown',outsideMenu);
+  document.addEventListener('focusin',outsideMenu);
+  window.addEventListener('resize',()=>closeMenu());
   function sourceLine(p,n) {return p.src.split('\n')[n-1]?.trim() || ''}
   function labelActor(i) {return analysis.p.tasks[i].name}
   function showBench() {
@@ -124,6 +151,37 @@
     }
     return actors;
   }
+  // A four-call failure prefix can omit a producer. Only link schedules
+  // that match an entire row from the one-shot producer experiment.
+  function selectedOrder(){
+    return analysis.orders?.rows.find(row=>row.schedule.length===trace.length-1 &&
+      row.schedule.every((actor,i)=>actor===trace[i+1].event.actor));
+  }
+  let repairedPair;
+  function matchingRun(){
+    if(!RSGuest || editing)return -1;
+    const row=selectedOrder();
+    if(!row)return -1;
+    const pair=sampleBy('pair').src;
+    repairedPair??=R.analyze(pair).fix.code;
+    const stage=item.src===pair?'before':item.src===repairedPair?'after':null;
+    if(!stage)return -1;
+    return RSGuest.study.records.findIndex(r=>r.name.endsWith('-'+stage) && r.prediction===row.id &&
+      r.order.length===row.order.length && row.order.every((actor,i)=>labelActor(actor)===r.order[i]));
+  }
+  function linkRun(){
+    const i=matchingRun();
+    hidden('qnxRun',i<0);
+    if(i<0)return;
+    const run=RSGuest.study.records[i], button=$('qnxRun');
+    button.title='Recorded on QNX 8.0 · '+run.order.join(' → ')+(i%2?' after repair':' before repair');
+    button.setAttribute('aria-label','QNX run · '+button.title);
+    button.onclick=()=>{
+      example=RSGuest;
+      studyView(i,null);
+      window.scrollTo(0,0);
+    };
+  }
   function setTrace(key,custom) {
     stop();
     displayingOrders(false);
@@ -176,6 +234,7 @@
     }
     stop();
     const {rows,failures,condition}=analysis.orders;
+    const current=selectedOrder();
     const prev=$('mode').querySelector('.active');
     if(prev){prev.dataset.was='true';prev.classList.remove('active')}
     $('allOrders').classList.add('active');
@@ -185,7 +244,7 @@
     const sender=a=>'<span class="ord '+(C.current(p,start,a).op==='pulse'?'pulse':'')+'">'+
       (visual?'<img src="'+RSFlow.artwork(labelActor(a),p.tasks[a])+'" alt="">':'')+esc(labelActor(a))+'</span>';
     $('orders').innerHTML='<h2>'+failures+' of '+rows.length+' arrival orders fail</h2><p>'+esc(condition||'Queue all inputs before starting the receiver. Select an order to replay it.')+'</p>'+
-      rows.map((r,i)=>'<button data-order="'+i+'">'+r.order.map(sender).join(icon('arrow',14))+
+      rows.map((r,i)=>'<button data-order="'+i+'" aria-current="'+(r===current)+'">'+r.order.map(sender).join(icon('arrow',14))+
         '<span class="result '+(r.id==='ok'?'':'bad')+'">'+(r.id==='ok'?icon('check',15)+'Pass':icon('alert',15)+'Fail')+'</span></button>').join('');
     $('orders').querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>setTrace('order'+b.dataset.order));
   }
@@ -206,6 +265,7 @@
   }
   function panel() {
     const {result,fix}=analysis;
+    linkRun();
     hidden('editor',!editing);hidden('listing',editing||reviewing);hidden('review',!reviewing);
     const a=$('actions'), b=$('insight');
     if(editing) {
@@ -312,7 +372,12 @@
     const desc=reset?labelActor(issue.actor)+' clears '+issue.variable+'. '+labelActor(issue.client)+' is still waiting for a reply.':
       issue?issue.message:end?'All tasks finished. Every request in this trace was settled.':!outcome&&!total?'No terminal path found within the state limit.':describe(e);
     $('caption').innerHTML=(l?btn('L'+l,'goLine',''):'')+'<span>'+esc(desc)+'</span>';
-    if(l) on('goLine',()=>{if(reviewing){reviewing=false;panel()} focusLine(l,issue?'fault':'active')});
+    if(l) on('goLine',()=>{
+      if(editing){note('Check your changes to update the trace.');return}
+      if(reviewing){reviewing=false;panel()}
+      focusLine(l,issue?'fault':'active');
+      $('L'+l)?.scrollIntoView({block:'nearest'});
+    });
     if(!editing&&!reviewing) {
       $('rewindID')?.remove();
       document.querySelectorAll('.line.active,.line.fault,.line.path,.line.ok').forEach(el=>el.className='line');
@@ -389,11 +454,20 @@
     const {p,result,fix}=analysis;
     const seq=trace.slice(1).map(f=>f.event.actor), stem=item.file.replace(/\.c$/i,'');
     if(editing){download($('editor').value,(draft||item).file);return}
-    const kit=()=>download(base?RSKit(C.parse(base.src),p,base.schedule):RSKit(p,C.parse(fix.code),seq),stem+'.qnx.zip');
+    const row=selectedOrder();
+    const kit=()=>{
+      const before=base?C.parse(base.src):p, after=base?p:C.parse(fix.code);
+      // A repaired replay may have switched orders since Apply. Recover
+      // the original fault boundary for that order before exporting it.
+      const original=base && row?R.orders(before)?.rows.find(r=>
+        r.order.length===row.order.length && r.order.every((a,i)=>a===row.order[i])):row;
+      const schedule=original?.schedule || base?.schedule || seq;
+      download(RSKit(before,after,schedule,original?.order),stem+'.qnx.zip');
+    };
     menu('export',[
       ...(base||fix?[[icon('layers')+'QNX test pair',kit,'ZIP']]:[]),
       [icon('code')+'Current C slice',()=>download(p.src,stem+'.c')],
-      [icon('terminal')+'QNX 8.0 test',()=>download(RSTarget.emit(p,seq),stem+'.qnx.c')],
+      [icon('terminal')+'QNX 8.0 test',()=>download(RSTarget.emit(p,seq,row?.order),stem+'.qnx.c')],
       ...(fix?[[icon('check')+'Patched C slice',()=>download(fix.code,stem+'.fixed.c')]]:[]),
       [icon('wave')+'Trace &amp; findings',()=>download(JSON.stringify({format:'replylab/1',source:p.src,schedule:seq,outcome,trace,result},null,2)+'\n',stem+'.trace.json')]
     ],true);
@@ -430,6 +504,8 @@
   function bindPicker(reopen,additional=[]) {
     if(!$('sourcePicker'))return;
     $('sourcePicker').title='Change recording source';
+    $('sourcePicker').setAttribute('aria-haspopup','menu');
+    $('sourcePicker').setAttribute('aria-expanded','false');
     on('sourcePicker',()=>menu('sourcePicker',[RSGuest,hostRun].map(group=>[
       esc(group.study.platform),()=>{example=group;reopen()},example===group?'Selected':''
     ]).concat(additional)));
@@ -596,11 +672,11 @@
       }
     };
   }
-  function studyView(selected=2) {
+  function studyView(selected=2,upload=importedStudy) {
     stop();hidden('bench',true);hidden('lab',true);hidden('logview',false);
     $('captures').classList.add('active');$('home').classList.remove('active');$('learn').classList.remove('active');
-    const study=importedStudy || example.study;
-    const {records}=study, platform=(importedStudy?'From files · ':'')+study.platform;
+    const study=upload || example.study;
+    const {records}=study, platform=(upload?'From files · ':'')+study.platform;
     const pair=sampleBy('pair'), original=R.analyze(pair.src);
     const patched={...pair,label:'Sensor pairing · repaired',file:'patched.slice.c',src:original.fix.code};
     const left=records.filter((_,i)=>!(i%2));
@@ -613,16 +689,16 @@
     };
     const rows=left.map(({order},i)=>'<div class="studyRow"><div class="runOrder">'+
       order.map(actor).join(icon('arrow',16))+'</div>'+cell(i*2)+cell(i*2+1)+'</div>').join('');
-    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Six arrival orders</h1>'+platformPicker(platform,!!importedStudy)+'</div>'+
+    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Six arrival orders</h1>'+platformPicker(platform,!!upload)+'</div>'+
       '<div class="btns logActions">'+btn('Reply ledger','ledgerBack','outline')+
-      btn(importedStudy?'Use sample':'Repeat','repeatStudy','outline')+btn(icon('down')+'All records','studyFile','primary')+'</div></div>'+
+      btn(upload?'Use sample':'Repeat','repeatStudy','outline')+btn(icon('down')+'All records','studyFile','primary')+'</div></div>'+
       '<div class="study"><section class="panel flow"><div class="studyRow studyTitles"><h2>Completed runs</h2>'+
       ['Before','After'].map((name,i)=>'<div>'+name+'<b>'+count(i)+'<span> / 6</span></b></div>').join('')+'</div>'+
       rows+'</section><section class="panel runDetail" id="runDetail" aria-live="polite"></section></div>';
     on('ledgerBack',()=>captureView(captureInput?'local':'before'));
-    bindPicker(()=>studyView(selected));
+    bindPicker(()=>studyView(selected,null));
     on('repeatStudy',()=>{
-      if(importedStudy){importedStudy=null;studyView()}
+      if(upload){importedStudy=null;studyView()}
       else repeatStudy(original);
     });
     on('studyFile',()=>download(JSON.stringify(study,null,2)+'\n','study.json'));
@@ -633,7 +709,7 @@
       const explanation=log.open?'The watchdog stopped the process after five seconds. Neither sender returned.':
         'Both sends returned zero. All four tasks finished.';
       selected=i;
-      if(location.protocol!=='blob:') history.replaceState(null,'',exampleHash()+(importedStudy?'captures':'runs/'+row.name));
+      if(location.protocol!=='blob:') history.replaceState(null,'',exampleHash()+(upload?'captures':'runs/'+row.name));
       $('logview').querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.run===i)));
       const each=log.rows.map(({receive:q,settle:t},k)=>{
         const pulse=q.op==='PULSE', label=pulse?'Pulse':t?'Replied':'Open';
@@ -680,9 +756,9 @@
       btn('View log','guestLog','')+'</div><div id="threadRows"><div class="threadCols" aria-hidden="true"><i></i><span>TID</span><span>State</span><span>Blocked on</span></div>'+
       rows+'</div><div id="repairedRows" hidden></div></section>';
   }
-  function wireThreadQuestion({threads,receiver,comparison:c,transcript}) {
-    const selected=new Set(), answer=$('answer'), action=$('experiment');
-    let solved=false, repaired=false;
+  function wireThreadQuestion({threads,receiver,comparison:c,transcript},memory) {
+    const selected=memory.selected??=new Set(), answer=$('answer'), action=$('experiment');
+    let repaired=false;
     const nodes=$('threadRows').querySelectorAll('button');
     const question=$('question').innerHTML, title=$('sessionTitle').innerHTML;
     const result=()=>'Correct. '+threads.filter(t=>t.state==='REPLY').map(t=>'T'+t.tid).join(' and ')+
@@ -706,16 +782,20 @@
           download(RSKit(p,C.parse(fix.code),twin.bad),'pair.qnx.zip');
         }]);
     });
-    for(const button of nodes)button.onclick=()=>{
-      const {tid}=button.dataset;
-      if(selected.has(tid))selected.delete(tid);else selected.add(tid);
-      button.setAttribute('aria-pressed',String(selected.has(tid)));
-      action.textContent='Check threads';
-      solved=false;
-      answer.textContent='';
-    };
+    for(const button of nodes){
+      button.setAttribute('aria-pressed',String(selected.has(button.dataset.tid)));
+      button.onclick=()=>{
+        const {tid}=button.dataset;
+        if(selected.has(tid))selected.delete(tid);else selected.add(tid);
+        button.setAttribute('aria-pressed',String(selected.has(tid)));
+        action.textContent='Check threads';
+        setSolved(4,false);
+        answer.textContent='';
+      };
+    }
     function compare() {
       repaired=!repaired;
+      memory.repaired=repaired;
       $('lab').querySelector('h1').textContent=repaired?'Both clients got a reply':'Who is still waiting?';
       hidden('threadRows',repaired);
       hidden('repairedRows',!repaired);
@@ -736,7 +816,7 @@
         ' tasks finishing. Exit '+c.before.exit+' became exit '+c.after.exit+'. The timer pulse needed no reply.';
     }
     action.onclick=()=>{
-      if(solved){compare();return}
+      if(memory.solved){compare();return}
       const wrong=threads.find(t=>selected.has(t.tid)&&t.state!=='REPLY');
       if(wrong){
         answer.textContent=wrong.state==='JOIN'
@@ -748,13 +828,32 @@
         answer.textContent=selected.size?'Another thread is waiting for the same process.':'Select each client that has sent a message and still needs a reply.';
         return;
       }
-      solved=true;
+      setSolved(4,true);
       answer.textContent=result();
       action.textContent='Compare repair';
     };
+    if(memory.solved){
+      action.textContent='Compare repair';
+      answer.textContent=result();
+      if(memory.repaired)compare();
+    }
   }
   const chapters=['','order','repair','callback','target','challenge'];
+  const progress=chapters.map(()=>({solved:false}));
+  function setSolved(n,value){
+    progress[n].solved=value;
+    const link=$('lab').querySelector('[data-c="'+n+'"]');
+    link.classList.toggle('solved',value);
+    link.querySelector('span').innerHTML=value?icon('check',16):'0'+(n+1);
+    link.setAttribute('aria-label',link.textContent.replace(/^0\d/,'')+(value?', complete':''));
+    if(n===5 && chapter===5){
+      const finished=progress.every(p=>p.solved);
+      $('advance').innerHTML=finished?'Frame slots '+icon('arrow'):'Back to start';
+      $('advance').onclick=finished?()=>{captureView('before',0,true);window.scrollTo(0,0)}:()=>lesson(0);
+    }
+  }
   function lesson(n) {
+    const memory=progress[n];
     const fragment='#codelab'+(n?'/'+chapters[n]:'');
     if(location.hash!==fragment && location.protocol!=='blob:')history.replaceState(null,'',fragment);
     hidden('logview',true);$('captures').classList.remove('active');
@@ -789,7 +888,7 @@
         '<h3>Which API creates the channel?</h3>', ['ConnectAttach','ChannelCreate'],1,'ConnectAttach creates a connection to an existing channel. The generated test uses a side channel for the connection.'],
       ['Challenge','Fix a display service','pulse',
         '<p>One sensor client and one clock share a channel. The display receives twice and tries to reply to both. Keep both receives, acknowledge the sensor with MsgReply, and let the pulse pass without a reply.</p>'+
-        '<textarea id="exercise" spellcheck="false" aria-label="Challenge source"></textarea><div id="grade"></div>',
+        '<textarea id="exercise" spellcheck="false" aria-label="Challenge source"></textarea><div id="grade" role="status"></div>',
         [],0,'']
     ];
     const lab=n===4 && RSGuest?.lesson;
@@ -800,26 +899,42 @@
       '</div><article><h1>'+h+'</h1>'+body.replaceAll('\\n','\n')+
       '<div class="quiz">'+answers.map((s,i)=>'<button class="outline" data-q="'+i+'">'+s+'</button>').join('')+'</div><p id="answer" aria-live="polite"></p>'+
       '<div class="btns">'+btn(n===5?'Check my fix':lab?'Check threads':'Open experiment '+icon('arrow'),'experiment','primary')+
-      (n===5?btn('Hint','hint','outline'):lab?btn('Build &amp; run','buildGuest','outline'):'')+btn(n===5?'Start over':'Next lesson '+icon('arrow'),'advance','outline')+'</div></article></section>';
+      (n===5?btn('Hint','hint','outline'):lab?btn('Build &amp; run','buildGuest','outline'):'')+btn(n===5?'Back to start':'Next lesson '+icon('arrow'),'advance','outline')+'</div></article></section>';
     $('lab').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>lesson(+b.dataset.c));
+    $('lab').querySelector('.active').setAttribute('aria-current','step');
+    progress.forEach((p,i)=>{if(p.solved)setSolved(i,true)});
     $('lab').querySelector('.active').scrollIntoView({block:'nearest',inline:'nearest'});
     if(n===0){
-      contract(false);
-      on('frameTab',()=>contract(false));
-      on('pulseTab',()=>contract(true));
+      contract(!!memory.pulse);
+      on('frameTab',()=>contract(memory.pulse=false));
+      on('pulseTab',()=>contract(memory.pulse=true));
     }
-    $('lab').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('answer').textContent=(+b.dataset.q===correct?'Correct. ':'Try again. ')+why});
+    const choices=$('lab').querySelectorAll('[data-q]');
+    function answerQuiz(i){
+      memory.choice=i;
+      const ok=i===correct;
+      choices.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.q===i)));
+      $('lab').querySelector('.quiz').classList.toggle('right',ok);
+      $('answer').textContent=(ok?'Correct. ':'Try again. ')+why;
+      setSolved(n,ok);
+    }
+    choices.forEach(b=>{
+      b.setAttribute('aria-pressed','false');
+      b.onclick=()=>answerQuiz(+b.dataset.q);
+    });
+    if(memory.choice!==undefined)answerQuiz(memory.choice);
     on('advance',()=>lesson((n+1)%lessons.length));
     on('experiment',()=>safe(()=>load(sampleBy(key))));
-    if(lab)wireThreadQuestion(lab);
+    if(lab)wireThreadQuestion(lab,memory);
     if(n===5){
       const original=sampleBy(key).src;
-      $('exercise').value=window.exerciseDraft??original;
-      $('exercise').oninput=()=>{window.exerciseDraft=$('exercise').value;$('grade').replaceChildren()};
-      on('hint',()=>{$('grade').textContent='When key is zero, skip MsgReply. You can put a braced if block around just that call.'});
+      const grade=$('grade');
+      $('exercise').value=memory.draft??original;
+      $('exercise').oninput=()=>{memory.draft=$('exercise').value;grade.replaceChildren();setSolved(n,false)};
+      on('hint',()=>{grade.className='';grade.textContent='When key is zero, skip MsgReply. You can put a braced if block around just that call.'});
       on('experiment',()=>{
         const src=$('exercise').value;
-        const grade=$('grade');
+        grade.className='retry';
         try{
           const p=C.parse(src), a=C.explore(p,{limit:3000}), originalProgram=C.parse(original);
           const w=R.workload(p);
@@ -830,15 +945,21 @@
           const schedules=R.orders(p);
           const replies=schedules?.rows.every(row=>C.replay(p,row.schedule).trace.filter(f=>f.event?.op==='reply'&&f.event.client===0).length===1);
           if(!replies){grade.textContent='The protocol terminates. The sensor also needs a successful reply.';return}
+          setSolved(n,true);
+          grade.className='passed';
           grade.innerHTML='<b>Passed · '+num(a.passed)+' schedules, both input orders.</b> '+btn('Inspect in workbench '+icon('arrow',14),'inspectFix','plain');
           on('inspectFix',()=>safe(()=>load({...sampleBy(key),src},{dirty:true})));
         } catch(e){grade.textContent='Line '+(e.line||1)+' · '+e.message}
       });
+      if(memory.solved){
+        $('experiment').click();
+        $('exercise').scrollTop=$('exercise').scrollHeight;
+      }
     }
     window.scrollTo(0,0);
   }
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape')hidden('menu',true);
+    if(e.key==='Escape' && !$('menu').hidden){closeMenu(true);return}
     if($('modal').open || !$('menu').hidden || $('bench').hidden || showingOrders)return;
     if(editing){if((e.ctrlKey||e.metaKey)&&e.key==='Enter')$('run').click();return}
     if(e.target.matches('input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;
@@ -846,7 +967,7 @@
     if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
   });
   function openSection(hash) {
-    hidden('menu',true);
+    closeMenu();
     if(/^#slots(?:\/after)?$/.test(hash))return captureView(hash==='#slots'?'before':'after',0,true);
     if(hash==='#codelab'||hash.startsWith('#codelab/')){
       const chapterId=chapters.indexOf(hash.slice('#codelab/'.length));
@@ -855,7 +976,7 @@
     const runLink=/^#(?:host-)?runs(?:\/([1-6])-(before|after))?$/.exec(hash);
     if(runLink||/^#(?:host-)?captures$/.test(hash)){
       example=RSGuest&&!hash.startsWith('#host-')?RSGuest:hostRun;
-      if(runLink)return studyView(runLink[1]?(+runLink[1]-1)*2+Number(runLink[2]==='after'):2);
+      if(runLink)return studyView(runLink[1]?(+runLink[1]-1)*2+Number(runLink[2]==='after'):2,null);
       return captureView();
     }
     if(!hash){showBench();draw()}

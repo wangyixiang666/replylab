@@ -10,6 +10,8 @@ The default study ran on QNX OS 8.0.0 x86-64 under QEMU. The [serial transcript]
 
 ## Examine one result
 
+In [the workbench](https://wangyixiang666.github.io/replylab/), select **QNX run** beside the schedule counts. Swap the timer and lidar, or pick an order under **Orders · 6**, and try it again. The outlined row marks the current order. The shortcut requires the recorded source version and a matching three-producer schedule. A shorter prefix or a different source cannot claim the recording. An imported study stays separate.
+
 - **View log** opens the driver and server records. Every positive receive ID in a completed run has a successful reply. The timer appears as a pulse with ID zero.
 - **Model replay** selects the corresponding C slice and arrival order. The model queues the producers first. The experiment gates their deliveries. The replay describes the same order without claiming that the kernel scheduled every thread the same way.
 - **C pair** downloads both standalone programs for this row. The SHA-256 digests of the two sources match those in **All records**. The trace in the ZIP describes the original program.

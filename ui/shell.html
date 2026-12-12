@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Find a lost QNX reply in a C service. Swap two sensor events, review a repair and inspect the matching QNX 8.0 recording offline.">
+<meta name="theme-color" content="#0c1621">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='13' fill='%23102935'/%3E%3Cpath d='M9 17h24l-7-7M35 27H11l7 7' fill='none' stroke='%238de9ca' stroke-width='3.7' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>ReplyLab · QNX IPC workbench</title>
 <style>/*STYLE*/</style>
 </head>
@@ -17,17 +20,18 @@
   <div class="tools">
     <button id="theme" class="plain" aria-label="Switch color mode"></button>
     <button id="openFile" class="plain"><i data-i="folder"></i>Open C file</button>
-    <button id="export" class="outline"><i data-i="down"></i>Export<i data-i="chevron"></i></button>
+    <button id="export" class="outline" aria-haspopup="menu" aria-expanded="false"><i data-i="down"></i>Export<i data-i="chevron"></i></button>
     <input type="file" id="file" accept=".c,.txt" hidden>
   </div>
 </header>
 <main id="bench">
   <div class="top">
     <div class="choose">
-      <button id="sample" aria-label="Select protocol"><span id="sampleName"></span><i data-i="chevron"></i></button>
-      <button id="verdict"><span id="mark"></span><span id="status"></span><i data-i="chevron"></i></button>
+      <button id="sample" aria-label="Select protocol" aria-haspopup="menu" aria-expanded="false"><span id="sampleName"></span><i data-i="chevron"></i></button>
+      <button id="verdict" aria-haspopup="menu" aria-expanded="false"><span id="mark"></span><span id="status"></span><i data-i="chevron"></i></button>
     </div>
     <div id="numbers"></div>
+    <button id="qnxRun" hidden>QNX run<i data-i="arrow"></i></button>
   </div>
   <div class="work">
     <section class="flow panel" aria-label="Message flow">

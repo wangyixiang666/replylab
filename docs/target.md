@@ -4,9 +4,11 @@ The host workbench runs on Windows or Linux without a target. This optional expe
 
 ## Generate a pair
 
-In the initial **Sensor pairing** view, choose **Export → QNX test pair**. Extract the ZIP into a new folder. The menu remains available after **Apply & replay**, using the order selected when applying the fix. The archive contains two standalone programs, two editable slices, a JSON replay and build instructions. Use the filenames from the ZIP when compiling in the extracted directory.
+In **Sensor pairing**, choose **Export → QNX test pair**. Extract the ZIP into a new folder. The archive contains two standalone programs, two editable slices, a JSON replay and build instructions. Use the filenames from the ZIP when compiling in the extracted directory.
 
-For the equivalent command-line bundle, use the unmodified sample and its default failing order.
+For the six recorded orders, both C files match the current row of the [order study](order-study.md), even if you change rows after **Apply & replay**. Open **QNX run** to check the selected cell. Each row specifies all three producers.
+
+The separate [thread experiment](https://wangyixiang666.github.io/replylab/#codelab/target) uses the default failing prefix. Choose **Build & run** there or use the CLI below. It gates the camera and timer, leaving only the lidar to send. The resulting order matches row 2, with a distinct pair of source hashes.
 
 Run the first command separately. Exit 1 is the expected diagnostic for the original slice. Use a fresh directory.
 

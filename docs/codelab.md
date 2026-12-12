@@ -6,6 +6,8 @@
 
 By the end you will be able to distinguish SEND from REPLY, diagnose a pulse-sensitive bug and produce a regression test that includes the bad arrival order.
 
+Return to **Codelab** after each experiment. Your choices, thread selection and challenge code stay in this tab until you reload. After all six chapters have checkmarks, try **Frame slots** in the final lesson to follow a request across two processes.
+
 ## 1. Predict what the server owes
 
 A camera posts a frame. A lidar posts another. The fusion server acknowledges a pair after receiving both. A timer also uses the same channel for a tick. The C slice represents each frame with a short opaque payload. It models the acknowledgement protocol and leaves out image processing.
@@ -47,6 +49,8 @@ if (id == 0) {
 ```
 
 Press **Check**. Expect 104 passing schedules and no failing prefixes. Open the orders table again. All six orders now settle both requests.
+
+Select **camera → timer → lidar**. Choose **QNX run** to inspect the repaired program's recorded exit and both replies. Then select the original cell to its left. Which two clients are missing their replies? Use **Model replay** to step through the original order again.
 
 For a second route, reopen the original sample, select **Review fix**, and compare the results. The candidate must preserve the six input and receive calls. Every one of the original 76 successful schedules must still deliver and settle the same requests in the same order.
 

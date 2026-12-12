@@ -18,7 +18,7 @@ Open [Captures](https://wangyixiang666.github.io/replylab/#runs/2-before) and co
 
 ## Read the sample
 
-* The first two programs come from **Export → QNX test pair**. The gate holds each subsequent producer until the previous receive returns. The server finishes after a receive, a pulse and another receive. Both sends are still outstanding.
+* Get the first two programs from **Codelab → On target → Build & run**. The gate holds the timer until the camera receive returns, then releases the lidar after the pulse. The server finishes after a receive, a pulse and another receive. Both sends are still outstanding.
 * Look between `RL-TIDS` and `RL-ENDTIDS`. A sample taken one second into the first run caught threads 2 and 3 in REPLY with thread 5 already DEAD. The script prints this saved sample after the process exits. The five-second watchdog accounts for exit 124.
 * After the edit, the server replies to both positive receive IDs. Both clients log `return 0`, all four tasks finish and the process exits normally. The pulse requires no reply.
 * The next twelve programs come from the [six-order study](order-study.md). Only `2-before` and `4-before` time out. Their two sensor orders differ. Their timer position is the same.

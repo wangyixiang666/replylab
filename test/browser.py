@@ -46,6 +46,20 @@ def run():
         assert text('#status')=='Lost reply'
         assert text('#position')=='5 / 5'
         shot('workbench')
+        page.locator('#sample').press('Enter')
+        assert page.locator('#sample').get_attribute('aria-expanded')=='true'
+        page.keyboard.press('ArrowDown')
+        assert 'Nested callback' in text('#menu button:focus')
+        page.keyboard.press('End')
+        assert 'Shared workers' in text('#menu button:focus')
+        page.keyboard.press('ArrowDown')
+        assert 'Sensor pairing' in text('#menu button:focus')
+        page.keyboard.press('Escape')
+        assert page.locator('#sample:focus').count()==1
+        assert page.locator('#sample').get_attribute('aria-expanded')=='false'
+        click('#qnxRun')
+        assert page.url.endswith('#runs/2-before') and 'Exit 124' in text('#runDetail')
+        click('#home')
         assert page.locator('html').get_attribute('data-theme')=='dark'
         click('#theme')
         assert page.locator('html').get_attribute('data-theme')=='light'
@@ -65,14 +79,19 @@ def run():
         click('#switchOrder')
         assert text('#status')=='Passing trace'
         assert text('#position')=='8 / 8'
+        click('#qnxRun')
+        assert page.url.endswith('#runs/1-before') and 'Exit 0' in text('#runDetail')
+        click('#home')
         click('#allOrders')
         assert page.locator('#orders [data-order]').count()==6
+        assert page.locator('#orders [aria-current=true]').get_attribute('data-order')=='0'
         assert 'timer arrives second' in text('#orders')
         shot('orders')
         click('[data-order="3"]')
         assert 'lidar' in text('#caption')
         click('#sh')
         assert text('#position')=='4 / 4'
+        assert page.locator('#qnxRun').is_hidden()
         click('#back')
         assert text('#position')=='3 / 4'
         click('#next')
@@ -100,9 +119,39 @@ def run():
         click('#allOrders')
         shot('verified')
         assert export_pair('repaired-pair')==original_pair
+        runs=json.loads((ROOT/'evidence/qnx/order-study.json').read_text())['records']
+        def compare_order(n,fixed):
+            click('#allOrders')
+            click(f'[data-order="{n}"]')
+            selected=runs[n*2+int(fixed)]
+            click('#qnxRun')
+            assert page.url.endswith('#runs/'+selected['name'])
+            assert 'Exit '+str(selected['exit']) in text('#runDetail')
+            assert page.locator(f'[data-run="{n*2+int(fixed)}"][aria-pressed=true]').count()==1
+            click('#home')
+            click('#export')
+            with page.expect_download() as dl:
+                page.locator('#menu').get_by_text('QNX test pair').click()
+            with zipfile.ZipFile(dl.value.path()) as z:
+                assert z.testzip() is None
+                for j,file in enumerate(('before.c','after.c')):
+                    assert hashlib.sha256(z.read(file)).hexdigest()==runs[2*n+j]['sourceHash'],(n,fixed,file)
+                witness=json.loads(z.read('trace.json'))
+                assert witness['outcome']['id']==runs[2*n]['prediction']
+            click('#export')
+            with page.expect_download() as dl:
+                page.locator('#menu').get_by_text('QNX 8.0 test').click()
+            assert hashlib.sha256(dl.value.path().read_bytes()).hexdigest()==selected['sourceHash']
+        for n in range(6):compare_order(n,True)
         click('#undo')
+        for n in range(6):compare_order(n,False)
         click('#edit')
+        assert page.locator('#qnxRun').is_hidden()
         original=page.locator('#editor').input_value()
+        page.locator('#editor').fill(original+'\n// changed locally')
+        click('#run')
+        assert text('#status')=='Lost reply' and page.locator('#qnxRun').is_hidden()
+        click('#edit')
         page.locator('#editor').fill(original.replace('continue;', 'abort();'))
         click('#run')
         assert 'Input error' in text('#insight')
@@ -200,6 +249,12 @@ def run():
         with page.expect_download() as d:
             click('#studyFile')
         assert json.loads(d.value.path().read_text())==study
+        click('#home')
+        click('#qnxRun')
+        assert page.url.endswith('#runs/2-before') and 'From files' not in text('.runPlatform')
+        click('#ledgerBack')
+        click('#runs')
+        assert 'From files' in text('.runPlatform')
         click('#repeatStudy')
         assert 'From files' not in text('.runPlatform')
         if os.environ.get('RL_STUDY_DIR'):
@@ -318,6 +373,12 @@ def run():
             click('[data-c="'+str(i)+'"]')
             click('[data-q="1"]')
             assert text('#answer').startswith('Correct')
+        click('#home')
+        click('#learn')
+        assert page.locator('.chapters .solved').count()==4
+        assert page.locator('[data-q="1"][aria-pressed=true]').count()==1
+        click('[data-q="0"]')
+        assert page.locator('.chapters .solved').count()==3 and 'Try again.' in text('#answer')
         click('[data-c="4"]')
         assert page.url.endswith('#codelab/target')
         page.reload()
@@ -360,6 +421,9 @@ def run():
         click('#theme')
         shot('repaired-threads-light')
         click('#theme')
+        click('#home')
+        click('#learn')
+        assert 'Exit 124 became exit 0' in text('#answer')
         click('#experiment')
         assert page.locator('[data-tid][aria-pressed=true]').count()==2
         click('[data-tid="2"]')
@@ -371,7 +435,19 @@ def run():
         page.locator('#exercise').fill(challenge.replace('MsgReply(key, EOK, NULL, 0);','if (key > 0) { MsgReply(key, EOK, NULL, 0); }'))
         click('#experiment')
         assert 'Passed' in text('#grade')
+        click('[data-c="4"]')
+        click('[data-tid="2"]')
+        click('#experiment')
+        for i in range(4):
+            click(f'[data-c="{i}"]')
+            click('[data-q="1"]')
+        click('[data-c="5"]')
+        assert page.locator('.chapters .solved').count()==6 and 'Passed' in text('#grade')
+        assert 'Frame slots' in text('#advance')
         shot('challenge')
+        click('#advance')
+        assert page.url.endswith('#slots')
+        click('#learn')
         click('#model')
         assert 'finite' in text('#modal')
         click('#dismiss')
@@ -389,12 +465,13 @@ def run():
         page.reload()
         assert 'Who owes a reply?' in text('#lab')
         click('#experiment')
-        for w,h in [(1920,1080),(1366,768),(1024,768),(960,760),(390,844),(360,800)]:
+        for w,h in [(1920,1080),(1366,768),(1024,768),(960,760),(390,844),(360,800),(320,694)]:
             page.set_viewport_size({'width':w,'height':h})
             page.wait_for_function("() => document.querySelector('#stage svg').width.baseVal.value <= document.querySelector('#stage').clientWidth+2")
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), w
             assert page.locator('#stage svg text').all_text_contents().count('fusion')==1
             if w==390: shot('mobile')
+            if w==320: shot('compact')
             if w==1920: shot('wide')
             click('#captures')
             click('#runs')
@@ -414,9 +491,12 @@ def run():
                     for tid in [2,3]:click(f'[data-tid="{tid}"]')
                     click('#experiment')
                     click('#experiment')
+                    assert 'Exit 124 became exit 0' in text('#answer')
             click('#guestLog')
             assert page.evaluate('document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1')
             click('#dismiss')
+            click('#experiment')
+            for tid in [2,3]:click(f'[data-tid="{tid}"]')
             page.goto((ROOT/'index.html').as_uri()+'#slots')
             page.locator('#slotFix').wait_for()
             click('#logafter')
@@ -430,7 +510,7 @@ def run():
             click('#home')
         assert errors==[],errors
         assert net==[],net
-        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lessons, pidin lab, paired C source hashes, serial bytes, twelve run logs and C hashes, QNX kit, raw import and incomplete evidence, two-process frame slot kit, thread handoffs, six viewport sizes, no network requests')
+        print('Browser OK | swap, six orders, replay, review, editing, native export, trace export, imports, ledger, lesson progress, pidin lab, keyboard menus, matching QNX runs, paired C source hashes, serial bytes, twelve run logs and C hashes, QNX kit, raw import and incomplete evidence, two-process frame slot kit, thread handoffs, seven viewport sizes, no network requests')
         browser.close()
 
 if __name__=='__main__':

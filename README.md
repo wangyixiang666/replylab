@@ -14,7 +14,8 @@ Download the repository and double-click **[index.html](index.html)**. The compl
 2. Click **Swap 2 & 3**. The same source now finishes. Open **Orders · 6** to see exactly which two orders fail.
 3. Select a failing order. Click **camera → 0** or **lidar → 0** on line 23 to inspect the saved receive ID just before the reset. Close the inspector and try **Shortest**. Four calls suffice to lose the ID.
 4. Open **Review fix**. Each column compares a single order before and after the edit. Select one and choose **Apply & replay**. Both clients get a reply. The checker also verifies the other orders and the previously successful schedules.
-5. Choose **Export → QNX test pair**. A single ZIP holds both source slices, two standalone C tests, a replayable trace and build instructions. The generated tests use the same producer prefix when the protocol supports gating.
+5. Select **QNX run** to see what the same source and arrival order did on QNX OS 8.0.0. The selected cell opens on the original or repaired side. Choose **Model replay** to return to that order.
+6. Choose **Export → QNX test pair**. A single ZIP holds both source slices, two standalone C tests, a replayable trace and build instructions. Changing the selected order updates both C tests, including after a repair.
 
 ![ReplyLab showing the failing C assignment and the blocked camera](media/workbench.png)
 

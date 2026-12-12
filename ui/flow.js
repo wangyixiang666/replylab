@@ -17,7 +17,7 @@
   function draw({ p, trace, at, outcome, host }) {
     const actors = p.tasks.length, count = trace.length - 1;
     const compact = host.clientWidth < 530;
-    const minWidth = compact ? 72 : 116;
+    const minWidth = compact ? 64 : 116;
     const w = Math.max(actors * minWidth + 36, host.clientWidth);
     const header = compact ? 116 : host.clientHeight>396 ? 153 : host.clientHeight>347 ? 133 : 111;
     const h = Math.max(246, host.clientHeight, header+15 + Math.max(1, count)*31);
@@ -49,7 +49,7 @@
       art += line(cx,header-2,cx,h-15,'#7490a4',1,{'stroke-dasharray':'2 6',opacity:.77});
       labels += txt(cx,header-33,name,selected?'#fff':'#e5f0f7',compact?12.5:15,600);
       const status = mode.toUpperCase();
-      const box = status.length*6.7 + 23;
+      const box = Math.min(gap-3,status.length*6.7 + 23);
       labels += rect(cx-box/2,header-26,box,20,8,color+'19') + txt(cx,header-12,status,color,11,600);
       if (a === focus) labels += circle(cx-name.length*(compact?3.9:4.48)-7,header-38,3.6,color);
       overlay += el('g',{class:'threadHead','data-actor':a,tabindex:0,role:'button','aria-label':'Inspect '+actor},
