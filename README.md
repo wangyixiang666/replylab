@@ -1,10 +1,10 @@
-![ReplyLab. Will every request get a reply?](media/banner.png)
+![ReplyLab. One pulse. One lost reply.](media/banner.png)
 
 # ReplyLab
 
 **Find the one ordering that strands a QNX 8.0 client.** ReplyLab is an offline host tool for developers who write message-passing services. It explores a finite C protocol, shows a shortest failure beside the source, tests local edits and exports a C experiment for the target.
 
-[Open ReplyLab](https://wangyixiang666.github.io/replylab/) · [Interactive codelab](https://wangyixiang666.github.io/replylab/#codelab) · [Tutorial](docs/codelab.md) · [Model](docs/model.md) · [Evidence](evidence/README.md) · [QNX target guide](docs/target.md)
+[Open ReplyLab](https://wangyixiang666.github.io/replylab/) · [Watch the demo](https://youtu.be/AjKBd94yVrU) · [Interactive codelab](https://wangyixiang666.github.io/replylab/#codelab) · [Tutorial](docs/codelab.md) · [Model](docs/model.md) · [Evidence](evidence/README.md) · [QNX target guide](docs/target.md)
 
 ## A bug you can see in a minute
 
