@@ -64,7 +64,7 @@
     const bounded = first.op==='BEGIN' && last.op==='END';
     const complete = bounded && !problems.length;
     const status = !complete ? 'unknown' : errors || live.size ? 'review' : 'balanced';
-    return {status, complete, bounded, pid, received, settled, pulses, errors, open:live.size, problems, rows};
+    return {status, complete, bounded, started:first.op==='BEGIN', pid, received, settled, pulses, errors, open:live.size, problems, rows};
   }
   return { audit };
 });

@@ -208,7 +208,13 @@ article .btns{justify-content:space-between;gap:9px;margin-top:24px}
 .logbar{flex-wrap:wrap}
 .ledger aside>div{padding:15px 0;color:#5e6c65;border-bottom:1px solid var(--line)}
 .ledger aside b{font:600 18px var(--mono);color:var(--ink)}
-.ledger aside button{margin-top:25px}
+.ledger aside button{margin:20px 8px 0 0}
+.matchlist{display:grid;gap:8px;max-height:44vh;overflow:auto;padding:3px}
+.matchlist button{display:flex;align-items:center;gap:12px;background:#122d28;color:#c9ffa7;padding:16px 18px;text-align:left;height:auto}
+.matchlist button:hover,.matchlist button:focus-visible{background:#24544b}
+.matchlist span:first-child{font:600 16px/1.5 var(--mono);color:white;flex:1;overflow-wrap:anywhere}
+.matchlist svg{flex:none}
+@media(max-width:540px){.matchlist button{padding:10px;gap:6px;flex-wrap:wrap}.matchlist span:first-child{flex-basis:100%;font-size:14px}}
 .logbar>span{overflow-wrap:anywhere}
 .logbar>span,.logfoot{font-size:15px;line-height:1.5;color:var(--sub)}
 .logfoot{padding:19px 0 4px}

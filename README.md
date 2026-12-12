@@ -41,16 +41,21 @@ node cli.js replay out/incident/trace.json
 node cli.js check out/incident/patched.slice.c
 node cli.js compare examples/pair.c out/incident/patched.slice.c
 node cli.js audit evidence/after.rlp
+node cli.js align out/incident/patched.slice.c evidence/after.rlp
 ```
+
+**Which sensor sent first?** In **Captures → After → Find orders**, both camera → timer → lidar and lidar → timer → camera explain the same five logged calls. Pick a row to replay its source. An opaque receive ID alone does not identify a sensor.
+
+For a local log, open the corresponding C slice in the workbench first. Use its original call-site line numbers and one instrumented file. Matching enumerates FIFO delivery orders for a single server and two to six one-shot producers. It checks call kinds, lines and the association of each reply or error with its receive. It ignores file names, message contents and timing. A truncated log or early model fault can explain only a prefix. Gaps, call errors and multiple server threads give an inconclusive result. Compare with `align SLICE.c CAPTURE.log --json` for machine-readable matches.
 
 The bundle includes an offline HTML report, the state counts and proposed edit in JSON, a replayable schedule, SARIF 2.1.0 diagnostics, a patched slice if a candidate passes, and standalone target experiments. The CLI reads source as data. It does not execute input C.
 
 | Exit | Meaning |
 | --- | --- |
-| 0 | Check passed, comparison accepted, trace reproduced or capture balanced |
-| 1 | Protocol finding, rejected comparison or a closed capture needing review |
+| 0 | Check passed, comparison accepted, trace reproduced, capture balanced or full match found |
+| 1 | Protocol finding, rejected comparison, closed capture needing review or no matching order |
 | 2 | Invalid input or command error |
-| 3 | No definitive verdict within the search limit or incomplete capture |
+| 3 | No definitive verdict within the search limit, incomplete capture, prefix or inconclusive match |
 
 A successful **replay** confirms reproduction, even when the reproduced event is a fault. Use **check** to gate CI. Add `--limit 80000` for a larger graph, or `--json` for machine-readable output.
 

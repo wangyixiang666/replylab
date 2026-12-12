@@ -13,7 +13,7 @@ function build(file = null) {
     'globalThis.RSSamples=' + inline(samples) + ';',
     'globalThis.RSCaptures=' + inline({before:read('evidence/before.rlp'),after:read('evidence/after.rlp')}) + ';',
     'globalThis.RSNative=' + inline({ header: read('native/replylab.h'), capture: read('native/capture.h'), probe: read('native/replylab_probe.h') }) + ';',
-    ...['src/parser.js','src/checker.js','src/repair.js','src/target.js','src/audit.js','ui/flow.js','ui/app.js'].map(read)
+    ...['src/parser.js','src/checker.js','src/repair.js','src/target.js','src/audit.js','src/align.js','ui/flow.js','ui/app.js'].map(read)
   ];
   return read('ui/shell.html').replace('/*STYLE*/', () => read('ui/style.css'))
     .replace('/*APP*/', () => scripts.join('\n').replace(/<\/script/gi, '<\\/script'));

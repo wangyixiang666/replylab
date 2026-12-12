@@ -15,6 +15,7 @@ const usage = [
   'node cli.js check SLICE.c [--limit N] [--json] [--out NEW_DIR]',
   'node cli.js replay TRACE.json',
   'node cli.js audit CAPTURE.log [--json]',
+  'node cli.js align SLICE.c CAPTURE.log [--json]',
   'node cli.js compare BEFORE.c AFTER.c [--limit N]',
   '',
   'check emits a verdict. --out creates an offline report, SARIF, replay',
@@ -76,8 +77,18 @@ function verify(trace) {
 function main(argv) {
   if (!argv.length || argv.includes('--help')) { console.log(usage);return 0; }
   const [cmd,input,...args]=argv;
-  if (!input || !['check','compare','replay','audit'].includes(cmd)) throw new Error(usage);
+  if (!input || !['check','compare','replay','audit','align'].includes(cmd)) throw new Error(usage);
   const data = fs.readFileSync(input,'utf8');
+  if (cmd==='align') {
+    if (!args[0] || args[0].startsWith('--') || args.length>2 || (args[1] && args[1]!=='--json')) throw new Error(usage);
+    const r=require('./src/align').align(C.parse(data),fs.readFileSync(args[0],'utf8'));
+    if (args[1]) console.log(json(r));
+    else {
+      console.log(r.status.toUpperCase(),r.message);
+      for (const m of r.matches) console.log(' ',m.order.join(' → '),'|',m.matched+'/'+r.events,'events',m.extent,'| model:',m.outcome);
+    }
+    return r.status==='unknown' || r.status==='prefix' ? 3 : r.matches.length ? 0 : 1;
+  }
   if (cmd==='audit') {
     const info=require('./src/audit').audit(data);
     if(args.includes('--json')) console.log(json(info));

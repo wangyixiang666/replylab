@@ -365,6 +365,32 @@
   on('home',()=>{showBench();draw()});
   on('learn',()=>lesson(chapter));
   let captureInput=null;
+  function findOrders(which,data) {
+    if(which==='local' && editing && $('editor').value!==item.src) {
+      modal('<h2>Check the edited source first</h2><p>Run Check in the workbench, then reopen this capture to compare the new slice.</p>');
+      return;
+    }
+    const pair=sampleBy('pair');
+    const sample=which==='local'?item:which==='before'?pair:
+      {...pair,label:'Sensor pairing · repaired',file:'patched.slice.c',src:R.analyze(pair.src).fix.code};
+    const p=C.parse(sample.src);
+    const result=RSAlign.align(p,data);
+    const matches=result.matches;
+    const title=result.status==='unknown'?'Cannot compare this log':result.status==='mismatch'?'No matching order':
+      matches.length+' of '+result.tested+' orders fit '+(result.status==='prefix'?'a prefix':'this log');
+    modal('<h2>'+title+'</h2><p>'+esc(result.message)+'</p>'+
+      (matches.length?'<div class="matchlist">'+matches.map((m,i)=>
+        '<button data-match="'+i+'"><span>'+m.order.map(esc).join(' → ')+'</span>'+
+        (m.extent==='prefix'?'<span>'+m.matched+'/'+result.events+' events</span>':'')+icon('play',16)+'</button>'
+      ).join('')+'</div><p>Replay with <code>'+esc(sample.file)+'</code></p>':''));
+    $('modal').querySelectorAll('[data-match]').forEach(b=>b.onclick=()=>{
+      const m=matches[+b.dataset.match];
+      $('modal').close();
+      const replay=()=>{setTrace('order'+m.index);play()};
+      if(item.src===sample.src && !editing){showBench();reviewing=false;replay()}
+      else safe(()=>{if(load(sample))replay()});
+    });
+  }
   function captureView(which='before',offset=0) {
     const data=which==='local'?captureInput.text:RSCaptures[which];
     let r;
@@ -391,7 +417,8 @@
       (r.rows.length>per?'<div class="btns">'+btn('Previous','earlier')+(offset+1)+' – '+(offset+rows.length)+btn('Next','later')+'</div>':'')+
       '<div class="logfoot">'+esc(detail)+(r.problems.length?' '+esc(r.problems[0].reason)+'.':'')+'</div></section>'+
       '<aside><h2>Recorded calls</h2>'+[[r.received,'Requests'],[r.settled,'Settled'],[r.pulses,'Pulses'],[r.open,'Open IDs'],[r.errors,'Call errors']].map(([x,k])=>'<div><span>'+k+'</span><b>'+x+'</b></div>').join('')+
-      btn('View records '+icon('arrow'),'viewRecords','outline')+'</aside></div>';
+      btn(icon('layers')+'Find orders','findOrders','primary')+btn('View records','viewRecords','plain')+'</aside></div>';
+    on('findOrders',()=>findOrders(which,data));
     on('logbefore',()=>captureView('before'));on('logafter',()=>captureView('after'));
     if(captureInput)on('loglocal',()=>captureView('local'));
     if($('earlier')){

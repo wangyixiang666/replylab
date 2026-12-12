@@ -214,7 +214,13 @@ article .btns{justify-content:space-between;gap:9px;margin-top:24px}
 .logbar{flex-wrap:wrap}
 .ledger aside>div{padding:15px 0;color:#5e6c65;border-bottom:1px solid var(--line)}
 .ledger aside b{font:600 18px var(--mono);color:var(--ink)}
-.ledger aside button{margin-top:25px}
+.ledger aside button{margin:20px 8px 0 0}
+.matchlist{display:grid;gap:8px;max-height:44vh;overflow:auto;padding:3px}
+.matchlist button{display:flex;align-items:center;gap:12px;background:#122d28;color:#c9ffa7;padding:16px 18px;text-align:left;height:auto}
+.matchlist button:hover,.matchlist button:focus-visible{background:#24544b}
+.matchlist span:first-child{font:600 16px/1.5 var(--mono);color:white;flex:1;overflow-wrap:anywhere}
+.matchlist svg{flex:none}
+@media(max-width:540px){.matchlist button{padding:10px;gap:6px;flex-wrap:wrap}.matchlist span:first-child{flex-basis:100%;font-size:14px}}
 .logbar>span{overflow-wrap:anywhere}
 .logbar>span,.logfoot{font-size:15px;line-height:1.5;color:var(--sub)}
 .logfoot{padding:19px 0 4px}
@@ -1197,9 +1203,62 @@ globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include 
     const bounded = first.op==='BEGIN' && last.op==='END';
     const complete = bounded && !problems.length;
     const status = !complete ? 'unknown' : errors || live.size ? 'review' : 'balanced';
-    return {status, complete, bounded, pid, received, settled, pulses, errors, open:live.size, problems, rows};
+    return {status, complete, bounded, started:first.op==='BEGIN', pid, received, settled, pulses, errors, open:live.size, problems, rows};
   }
   return { audit };
+});
+
+/* Project FIFO arrival orders onto one server's observable call stream.
+   Preserve all ties. Kernel receive IDs are opaque and never name a client. */
+(function(root,factory) {
+  if (typeof module!=='undefined' && module.exports)
+    module.exports=factory(require('./checker'),require('./repair'),require('./audit'));
+  else root.RSAlign=factory(root.ReplyLab,root.RSRepair,root.RSAudit);
+})(globalThis,function(C,R,A) {
+  'use strict';
+  function align(p,text) {
+    const log=A.audit(text);
+    const unknown=message=>({status:'unknown',message,matches:[]});
+    if (!log.started || log.problems.length || log.errors || !log.rows.length)
+      return unknown('Use a log starting at BEGIN, with at least one delivery, uninterrupted records and no call errors.');
+    const records=log.rows.flatMap(r=>r.settle?[r.receive,r.settle]:[r.receive]).sort((a,b)=>a.sequence-b.sequence);
+    if (records.some(r=>r.thread!==records[0].thread || r.file!==records[0].file))
+      return unknown('Matching requires a single receiving thread and one instrumented source file.');
+    const orders=R.orders(p);
+    if (!orders) return unknown('Choose one channel with one server and two to six producers that each send once.');
+    const matches=[];
+    for (const [index,row] of orders.rows.entries()) {
+      const {trace}=C.replay(p,row.schedule);
+      const ids=new Map();
+      let cursor=0, mismatch=false, ranOut=false;
+      for (const {event:e} of trace) {
+        if (!e || !(e.delivery || e.op==='reply' || e.op==='error')) continue;
+        // An invalid settlement cannot produce a successful probe record.
+        if (!e.delivery && e.client===undefined) break;
+        const rec=records[cursor];
+        if (!rec) { ranOut=true;break; }
+        const d=e.delivery;
+        const kind=d ? d.token?'RECV':'PULSE' : e.op.toUpperCase();
+        if (rec.op!==kind || rec.line!==(d?d.line:e.line)) {mismatch=true;break;}
+        if (d) {
+          if (d.token) ids.set(d.token,rec.id);
+        } else if (ids.get(e.token)!==rec.id) {mismatch=true;break;}
+        cursor++;
+      }
+      if (mismatch || !cursor || (ranOut && log.complete)) continue;
+      // An early fault has no model suffix. Never treat that as a full match.
+      if (cursor<records.length && row.id==='ok') continue;
+      const extent=ranOut || !log.complete || cursor<records.length || row.id!=='ok' ? 'prefix':'full';
+      matches.push({index,order:row.order.map(a=>p.tasks[a].name),matched:cursor,extent,outcome:row.id});
+    }
+    const status=!matches.length?'mismatch':matches.some(m=>m.extent==='prefix')?'prefix':'compatible';
+    const message=status==='mismatch'?'No matching order. Check the slice, source line numbers and recording boundaries.':
+      status==='prefix'?'Only a prefix is comparable. Replay ends at the first modeled fault or completion. The log alone cannot prove a hang.':
+      matches.length>1?'The log records receive IDs without sender names. These orders produce the same recorded calls.':
+      'One order fits the recorded calls under the selected model assumptions.';
+    return {status,message,events:records.length,tested:orders.rows.length,matches};
+  }
+  return {align};
 });
 
 /* Draw actual schedule frames. Vertical bars show how long a task stays
@@ -1693,6 +1752,32 @@ globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include 
   on('home',()=>{showBench();draw()});
   on('learn',()=>lesson(chapter));
   let captureInput=null;
+  function findOrders(which,data) {
+    if(which==='local' && editing && $('editor').value!==item.src) {
+      modal('<h2>Check the edited source first</h2><p>Run Check in the workbench, then reopen this capture to compare the new slice.</p>');
+      return;
+    }
+    const pair=sampleBy('pair');
+    const sample=which==='local'?item:which==='before'?pair:
+      {...pair,label:'Sensor pairing · repaired',file:'patched.slice.c',src:R.analyze(pair.src).fix.code};
+    const p=C.parse(sample.src);
+    const result=RSAlign.align(p,data);
+    const matches=result.matches;
+    const title=result.status==='unknown'?'Cannot compare this log':result.status==='mismatch'?'No matching order':
+      matches.length+' of '+result.tested+' orders fit '+(result.status==='prefix'?'a prefix':'this log');
+    modal('<h2>'+title+'</h2><p>'+esc(result.message)+'</p>'+
+      (matches.length?'<div class="matchlist">'+matches.map((m,i)=>
+        '<button data-match="'+i+'"><span>'+m.order.map(esc).join(' → ')+'</span>'+
+        (m.extent==='prefix'?'<span>'+m.matched+'/'+result.events+' events</span>':'')+icon('play',16)+'</button>'
+      ).join('')+'</div><p>Replay with <code>'+esc(sample.file)+'</code></p>':''));
+    $('modal').querySelectorAll('[data-match]').forEach(b=>b.onclick=()=>{
+      const m=matches[+b.dataset.match];
+      $('modal').close();
+      const replay=()=>{setTrace('order'+m.index);play()};
+      if(item.src===sample.src && !editing){showBench();reviewing=false;replay()}
+      else safe(()=>{if(load(sample))replay()});
+    });
+  }
   function captureView(which='before',offset=0) {
     const data=which==='local'?captureInput.text:RSCaptures[which];
     let r;
@@ -1719,7 +1804,8 @@ globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include 
       (r.rows.length>per?'<div class="btns">'+btn('Previous','earlier')+(offset+1)+' – '+(offset+rows.length)+btn('Next','later')+'</div>':'')+
       '<div class="logfoot">'+esc(detail)+(r.problems.length?' '+esc(r.problems[0].reason)+'.':'')+'</div></section>'+
       '<aside><h2>Recorded calls</h2>'+[[r.received,'Requests'],[r.settled,'Settled'],[r.pulses,'Pulses'],[r.open,'Open IDs'],[r.errors,'Call errors']].map(([x,k])=>'<div><span>'+k+'</span><b>'+x+'</b></div>').join('')+
-      btn('View records '+icon('arrow'),'viewRecords','outline')+'</aside></div>';
+      btn(icon('layers')+'Find orders','findOrders','primary')+btn('View records','viewRecords','plain')+'</aside></div>';
+    on('findOrders',()=>findOrders(which,data));
     on('logbefore',()=>captureView('before'));on('logafter',()=>captureView('after'));
     if(captureInput)on('loglocal',()=>captureView('local'));
     if($('earlier')){
