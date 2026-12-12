@@ -4,7 +4,7 @@
 
 **Which message order strands a QNX 8.0 client?** ReplyLab is an offline host tool for developers who write message-passing services. It explores a finite C protocol, shows a shortest failure beside the source, tests local edits and exports paired C experiments for the target.
 
-[Open ReplyLab](https://wangyixiang666.github.io/replylab/) · [Watch the demo](https://youtu.be/AjKBd94yVrU) · [Interactive codelab](https://wangyixiang666.github.io/replylab/#codelab) · [Tutorial](docs/codelab.md) · [Model](docs/model.md) · [Evidence](evidence/README.md) · [QNX target guide](docs/target.md)
+[Open ReplyLab](https://wangyixiang666.github.io/replylab/) · [Watch the QNX demo](https://youtu.be/YWfuTUUuVxc) · [MIT license](LICENSE) · [Interactive codelab](https://wangyixiang666.github.io/replylab/#codelab) · [Tutorial](docs/codelab.md) · [Model](docs/model.md) · [Evidence](evidence/README.md) · [QNX target guide](docs/target.md)
 
 ## A bug you can see in a minute
 
