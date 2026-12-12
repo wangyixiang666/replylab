@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = f => fs.readFileSync(path.resolve(__dirname, '..', f), 'utf8').replace(/\r\n?/g, '\n');
 const inline = x => JSON.stringify(x).replace(/</g, '\\u003c');
+const asset = (name,type) => 'data:'+type+';base64,'+
+  fs.readFileSync(path.resolve(__dirname,'../ui/parts',name)).toString('base64');
 function build(file = null) {
   const samples = [
     ['pair', 'Sensor pairing'], ['cycle', 'Nested callback'], ['pulse', 'Pulse handling'],
@@ -10,12 +12,16 @@ function build(file = null) {
   ].map(([key, label]) => ({ key, label, file: key + '.c', src: read('examples/' + key + '.c') }));
   if (file) samples.unshift({ key: 'input', label: file.name, file: file.name, src: file.src, limit: file.limit });
   const scripts = [
+    'globalThis.RSArtwork='+inline(Object.fromEntries(['camera','lidar','timer','chip'].map(name=>
+      [name,asset(name+'.webp','image/webp')])))+';',
     'globalThis.RSSamples=' + inline(samples) + ';',
     'globalThis.RSCaptures=' + inline({before:read('evidence/before.rlp'),after:read('evidence/after.rlp')}) + ';',
-    'globalThis.RSNative=' + inline({ header: read('native/replylab.h'), capture: read('native/capture.h'), probe: read('native/replylab_probe.h') }) + ';',
-    ...['src/parser.js','src/checker.js','src/repair.js','src/target.js','src/audit.js','src/align.js','ui/flow.js','ui/app.js'].map(read)
+    'globalThis.RSNative=' + inline({ header: read('native/replylab.h'), capture: read('native/capture.h'), probe: read('native/replylab_probe.h'), license:read('LICENSE') }) + ';',
+    ...['src/parser.js','src/checker.js','src/repair.js','src/target.js','src/audit.js','src/align.js','ui/kit.js','ui/flow.js','ui/app.js'].map(read)
   ];
-  return read('ui/shell.html').replace('/*STYLE*/', () => read('ui/style.css'))
+  const design='/* '+read('ui/parts/OFL.txt')+' */\n'+
+    '@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url('+asset('manrope.woff2','font/woff2')+') format("woff2")}\n';
+  return read('ui/shell.html').replace('/*STYLE*/', () => design+read('ui/style.css'))
     .replace('/*APP*/', () => scripts.join('\n').replace(/<\/script/gi, '<\\/script'));
 }
 if (require.main === module) {

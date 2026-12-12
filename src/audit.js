@@ -36,7 +36,7 @@
         pulses++;
         rows.push({ receive:event, status:'pulse' });
       } else if (op==='RECV') {
-        if (BigInt(id)<=0n) {warn(i+1,'Invalid receive ID');continue;}
+        if (BigInt(id)<=0n || BigInt(id)>0x7fffffffffffffffn) {warn(i+1,'Invalid receive ID');continue;}
         if (live.has(id)) {
           warn(i+1,'ID reused before recorded settlement');
           live.get(id).status='uncertain';

@@ -4,6 +4,10 @@ The host workbench runs on Windows or Linux without a target. This optional expe
 
 ## Generate a pair
 
+In the initial **Sensor pairing** view, choose **Export → QNX test pair**. Extract the ZIP into a new folder. The menu remains available after **Apply & replay**, using the order selected when applying the fix. The archive contains two standalone programs, two editable slices, a JSON replay and build instructions. Use the filenames from the ZIP when compiling in the extracted directory.
+
+For the equivalent command-line bundle, use the unmodified sample and its default failing order.
+
 Run the first command separately. Exit 1 is the expected diagnostic for the original slice. Use a fresh directory.
 
 ```sh
@@ -43,6 +47,31 @@ Expected behavior for this example, subject to native validation:
 * The patched binary should record two positive IDs, the same zero, two successful replies, an END marker and exit 0. Verify every client return and the absence of API failures.
 
 The generator uses [ChannelCreate](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html) with private and fixed-priority flags. [ConnectAttach](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/connectattach.html) uses a local side channel. The producer gate applies only to a single channel with one receiver that never sends. Other examples run freely. The gate constrains delivery order and cannot reproduce all scheduler decisions.
+
+## Collect and check the default pairing experiment
+
+For the unmodified pairing example with the camera first and the timer second, copy [run-pair.sh](../scripts/run-pair.sh) alongside both executables on the target. The script checks the system, release and processor reported by [uname](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/u/uname-target.html). It creates a new directory and saves both logs, process IDs and exit codes. When available, [pidin](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/p/pidin.html) takes an extra snapshot during the first run.
+
+~~~sh
+chmod +x before after
+sh run-pair.sh pair-run
+~~~
+
+Copy the resulting directory back to the repository root on the host. Check the records together.
+
+~~~sh
+node scripts/verify-pair.js pair-run --json
+~~~
+
+| Observation | Original | Repaired |
+| --- | --- | --- |
+| Driver exit | 124 with watchdog marker | 0 with END marker |
+| Successful client returns | 0 | 2 |
+| Tasks finished | Timer and fusion only | All four |
+| Server capture | Two open requests, incomplete session | Two replies, balanced session |
+| Model comparison | First 2 of 3 events before the model stops at the reset | All 5 events |
+
+The [pair verifier](../scripts/verify-pair.js) checks the actual sender admission records alongside the server events. The general capture reader sees only the server events, so the same receive IDs can fit two possible sensor orders. A consistent record cannot authenticate the platform or the binaries. Retain the source revision, build transcript and original logs with any reported measurements.
 
 ## Read the logs on the host
 

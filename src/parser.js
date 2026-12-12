@@ -83,6 +83,9 @@
       return { body, clear: [...scope].filter(([, t]) => t === 'rcvid').map(([n]) => n), line: end.line };
     }
     function receive(dest) {
+      // The C recording macro expands on the call, even when the declaration
+      // and the function name are on separate lines.
+      const line = tokens[i].line;
       sequence('MsgReceive', '(');
       const ch = channel('_ch');
       sequence(',', '&');
@@ -90,7 +93,7 @@
       sequence(',', 'sizeof');
       if (accept('(')) sequence(buf, ')'); else take(buf);
       sequence(',', 'NULL', ')');
-      return { op: 'receive', ch, dest };
+      return { op: 'receive', ch, dest, line };
     }
     function statement() {
       const first = tokens[i];
@@ -175,7 +178,7 @@
         } else fail('Unsupported statement "' + peek() + '". Extract a bounded IPC slice using the examples.');
         take(';');
       }
-      return Object.assign(s, { line: first.line, start: first.start, end: tokens[i - 1].end });
+      return Object.assign(s, { line: s.line ?? first.line, start: first.start, end: tokens[i - 1].end });
     }
     if (!/^#include[ \t]+"replylab\.h"$/.test(peek())) fail('Start with #include "replylab.h".');
     const header = { start:tokens[i].start, end:tokens[i].end };

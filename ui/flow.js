@@ -19,16 +19,17 @@
     const compact = host.clientWidth < 530;
     const minWidth = compact ? 72 : 116;
     const w = Math.max(actors * minWidth + 36, host.clientWidth);
-    const h = Math.max(246, host.clientHeight, 88 + Math.max(1, count) * (compact ? 32 : 32));
+    const header = compact ? 116 : host.clientHeight>396 ? 153 : host.clientHeight>347 ? 133 : 111;
+    const h = Math.max(246, host.clientHeight, header+15 + Math.max(1, count)*31);
     const gap = (w - 36) / actors;
     const x = a => 28 + gap * (a + .5);
-    const pitch = (h - 88) / Math.max(1, count);
-    const y = n => 71 + (n - .5) * pitch;
+    const pitch = (h-header-15) / Math.max(1, count);
+    const y = n => header + (n-.5)*pitch;
     const frame = trace[at];
     const fault = outcome?.id && outcome.id !== 'ok' ? outcome : null;
     const stop = !!fault && at === count;
     const focus = stop ? (fault.client ?? fault.actor) : -1;
-    const font = compact ? 11 : 12.5;
+    const font = compact ? 11 : 13.5;
     const base = palette.ink;
     let art = '', tracks = '', events = '', labels = '', overlay = '';
     for (let a = 0; a < actors; a++) {
@@ -38,25 +39,33 @@
       const actor = p.tasks[a].name;
       const name = clip(actor,Math.floor((gap - 10)/(compact?7.2:8.75)));
       const cx = x(a);
-      art += line(cx,70,cx,h-15,'#708681',1,{'stroke-dasharray':'3 6',opacity:.52});
-      labels += txt(cx,28,name,selected?'#fff':'#d9eae4',compact?13:15,600);
+      const kind = artwork(actor,p.tasks[a]);
+      const size = Math.min((header-50)*1.3,gap*.91);
+      const ground=header-51;
+      const halo=el('radialGradient',{id:'halo'+a},el('stop',{offset:0,'stop-color':color,'stop-opacity':selected?.31:.13})+
+        el('stop',{offset:1,'stop-color':color,'stop-opacity':0}));
+      art += el('defs',{},halo)+el('ellipse',{cx,cy:ground*.56,rx:size*.75,ry:size*.54,fill:'url(#halo'+a+')'});
+      labels+=el('image',{href:kind,x:cx-size/2,y:(ground-size*.777)/2+3,width:size,height:size*.777,class:'module'});
+      art += line(cx,header-2,cx,h-15,'#708681',1,{'stroke-dasharray':'2 6',opacity:.77});
+      labels += txt(cx,header-33,name,selected?'#fff':'#e1eee9',compact?12.5:15,600);
       const status = mode.toUpperCase();
-      const box = status.length*6.7 + 22;
-      labels += rect(cx-box/2,38,box,21,6,color+'19') + txt(cx,52.5,status,color,11,600);
-      if (a === focus) labels += circle(cx-name.length*(compact?3.9:4.48)-10,23,3.6,color);
+      const box = status.length*6.7 + 23;
+      labels += rect(cx-box/2,header-26,box,20,8,color+'19') + txt(cx,header-12,status,color,11,600);
+      if (a === focus) labels += circle(cx-name.length*(compact?3.9:4.48)-7,header-38,3.6,color);
       overlay += el('g',{class:'threadHead','data-actor':a,tabindex:0,role:'button','aria-label':'Inspect '+actor},
         el('title',{},esc('Inspect '+actor+' · '+status))+
-        el('rect',{x:cx-gap*.48,y:8,width:gap*.96,height:56,rx:8,fill:'transparent'}));
+        el('rect',{x:cx-gap*.48,y:3,width:gap*.96,height:header-5,rx:12,fill:'transparent'}));
       for (let n = 1; n <= count; n++) {
         const after = trace[n].state.t[a].mode;
         const blocked = ['send','reply','receive'].includes(after);
         if (!blocked) continue;
         const c = a === focus && after === 'reply' && fault?.id === 'RL01' ? palette.fault : palette[after];
         const from = y(n), to = n === count ? h-14 : y(n+1);
-        tracks += line(cx,from,cx,to,c,n<=at?3:2,{opacity:n<=at?.93:.12});
+        if (n<=at) tracks += line(cx,from,cx,to,c,10,{opacity:.085});
+        tracks += line(cx,from,cx,to,c,n<=at?3:2,{opacity:n<=at?.96:.12});
       }
     }
-    if (at > 0) art += rect(10,y(at)-Math.min(22,pitch*.45),w-20,Math.min(44,pitch*.9),8,stop?'#ff85780b':'#ffffff08');
+    if (at > 0) art += rect(7,y(at)-Math.min(22,pitch*.45),w-14,Math.min(44,pitch*.9),9,stop?'#ff85780e':'#b0e8d409');
     if (!count) labels += txt(w/2,h*.60,'No kernel calls','#b3c4c0',15);
     for (let n = 1; n <= count; n++) {
       const e = trace[n].event;
@@ -86,7 +95,9 @@
         let size = Math.min(font,(Math.abs(b-a) - 19)/(.62*caption.length));
         if (size<10) { caption = isPulse?'0':isSettle?(e.op==='error'?'error':'reply'):'recv'; size = 11; }
         const width = size*.61*caption.length+14;
-        piece += rect(center-width/2,row-11,width,22,6,base);
+        if (n===at) piece+=el('g',{class:'travel',style:'--distance:'+(b-a)+'px'},
+          circle(a,row,11,c+'39')+circle(a,row,4.8,c));
+        piece += rect(center-width/2,row-11,width,22,7,base);
         piece += txt(center,row+4,caption,c,size,550);
         piece += circle(x2,row,5.5,base,c,2.4);
       } else {
@@ -100,11 +111,11 @@
       }
       if (isPulse) piece += path('M '+x1+' '+(row-6)+' l 6 6 -6 6 -6 -6 z',c,1.4,base);
       else piece += circle(x1,row,5.1,e.op==='receive'&&!d?palette.receive:c,base,1.6);
-      if (at === n && !stop) piece += circle(x(actor),row,10,'none',c,1.3);
+      if (at === n && !stop) piece += el('g',{class:'arrive'},circle(x(actor),row,11,'none',c,1.5));
       if (stop && n === count) {
         const fx = x(focus);
-        piece += circle(fx,row,17,'#ff867719') + circle(fx,row,9,palette.fault) +
-          path('M '+(fx-3)+' '+(row-3)+' l 6 6 m -6 0 l 6 -6',base,2.1);
+        piece += el('g',{class:'arrive faultMark'},circle(fx,row,18,'#ff86771d') + circle(fx,row,9.7,palette.fault) +
+          path('M '+(fx-3.2)+' '+(row-3.2)+' l 6.4 6.4 m -6.4 0 l 6.4 -6.4',base,2.1));
       }
       events += el('g',{opacity:n<=at?1:.22},piece);
       overlay += el('g',{class:'step','data-n':n},el('title',{},esc('Step '+n+' · '+p.tasks[actor].name+' · '+e.api+' · L'+e.line))+
@@ -119,5 +130,11 @@
       if (dest > host.scrollTop+host.clientHeight-15 || dest < host.scrollTop+35) host.scrollTop = dest-host.clientHeight*.7;
     } else host.scrollTop = 0;
   }
-  window.RSFlow = { draw, esc };
+  function artwork(actor,task) {
+    if (/^camera$/i.test(actor)) return RSArtwork.camera;
+    if (/^lidar$/i.test(actor)) return RSArtwork.lidar;
+    if (task.code.some(c=>c.op==='pulse') && !task.code.some(c=>c.op==='receive')) return RSArtwork.timer;
+    return RSArtwork.chip;
+  }
+  window.RSFlow = { draw, esc, artwork };
 })();

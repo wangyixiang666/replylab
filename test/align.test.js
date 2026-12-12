@@ -18,6 +18,15 @@ test('ambiguous capture preserves both possible orders and opaque IDs',()=>{
   assert.ok(r.matches.every(m=>m.matched===5 && m.extent==='full'));
   assert.deepEqual(r.matches.map(m=>m.index),[1,3]);
 });
+test('multiline receive locations agree with the probe macro and keep the declaration span',()=>{
+  const p=C.parse(repaired.src.replace('= MsgReceive(', '=\n            MsgReceive('));
+  const log=after.replaceAll('21 slice.c','22 slice.c').replace('29 slice.c','30 slice.c').replace('28 slice.c','29 slice.c');
+  assert.equal(align(p,log).status,'compatible');
+  assert.equal(align(p,after).status,'mismatch');
+  const recv=p.tasks[3].code.find(op=>op.op==='receive');
+  assert.equal(recv.line,22);
+  assert.match(p.src.slice(recv.start,recv.end),/^rcvid_t id =\s+MsgReceive\(.*\);$/);
+});
 test('incomplete logs and early faults never become full matches',()=>{
   const r=align(pair,before);
   assert.equal(r.status,'prefix');

@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import json
+import zipfile
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -18,15 +19,37 @@ def run():
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.on('request', lambda req: net.append(req.url) if req.url.startswith('http') else None)
         page.goto((ROOT/'index.html').as_uri())
+        page.evaluate('document.fonts.ready')
         def click(selector):
             page.locator(selector).click()
         def text(selector):
             return page.locator(selector).inner_text()
         def shot(name):
             page.screenshot(path=str(OUT/(name+'.png')))
+        def export_pair(name):
+            click('#export')
+            with page.expect_download() as d:
+                page.locator('#menu').get_by_text('QNX test pair').click()
+            dst=OUT/(name+'.zip')
+            d.value.save_as(str(dst))
+            with zipfile.ZipFile(dst) as kit:
+                assert kit.testzip() is None
+                assert set(kit.namelist())=={'README.txt','before.c','after.c','before.slice.c','after.slice.c','trace.json','LICENSE'}
+                witness=json.loads(kit.read('trace.json'))
+                assert witness['source']==kit.read('before.slice.c').decode()
+                assert '            pending = 0;\n' in witness['source']
+                assert len(kit.read('after.slice.c')) < len(kit.read('before.slice.c'))
+                for f in ('before.c','after.c'):
+                    assert b'Producer admission order: camera -> timer' in kit.read(f)
+            return dst.read_bytes()
         assert text('#status')=='Lost reply'
         assert text('#position')=='5 / 5'
         shot('workbench')
+        assert page.locator('#stage image').count()==4
+        click('#rewindID')
+        assert 'pending' in text('#modal') and 'camera' in text('#modal')
+        click('#dismiss')
+        click('#next')
         click('[data-actor="3"]')
         assert 'pending' in text('#modal') and 'camera' in text('#modal')
         click('#dismiss')
@@ -47,7 +70,14 @@ def run():
         click('#tw')
         click('#fix')
         assert '76 successful schedules preserved' in text('#review')
+        assert page.locator('#review .rejected').count()==2
+        assert page.locator('#review .accepted').count()==10
+        click('[data-trial="3"]')
+        assert 'lidar' in text('#caption')
+        click('[data-trial="1"]')
+        assert 'camera' in text('#caption')
         shot('review')
+        original_pair=export_pair('selected-pair')
         click('#apply')
         click('#play')
         page.locator('#seek').press('End')
@@ -57,6 +87,7 @@ def run():
         assert '0 of 6' in text('#orders')
         click('#allOrders')
         shot('verified')
+        assert export_pair('repaired-pair')==original_pair
         click('#undo')
         click('#edit')
         original=page.locator('#editor').input_value()
@@ -111,6 +142,11 @@ def run():
         assert 'RLP1' in text('#modal')
         click('#dismiss')
         click('#learn')
+        assert 'Positive ID' in text('#route')
+        click('#pulseTab')
+        assert 'No reply' in text('#route')
+        click('#frameTab')
+        shot('contract')
         for i in range(5):
             click('[data-c="'+str(i)+'"]')
             click('[data-q="1"]')

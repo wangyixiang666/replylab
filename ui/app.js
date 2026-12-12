@@ -164,10 +164,29 @@
     if(prev){prev.dataset.was='true';prev.classList.remove('active')}
     $('allOrders').classList.add('active');
     const p=analysis.p, start=C.start(p);
+    const visual=rows.length<=6 && rows[0].order.length<=3;
+    $('orders').classList.toggle('illustrated',visual);
+    const sender=a=>'<span class="ord '+(C.current(p,start,a).op==='pulse'?'pulse':'')+'">'+
+      (visual?'<img src="'+RSFlow.artwork(labelActor(a),p.tasks[a])+'" alt="">':'')+esc(labelActor(a))+'</span>';
     $('orders').innerHTML='<h2>'+failures+' of '+rows.length+' arrival orders fail</h2><p>'+esc(condition||'Queue all inputs before starting the receiver. Select an order to replay it.')+'</p>'+
-      rows.map((r,i)=>'<button data-order="'+i+'">'+r.order.map(a=>'<span class="ord '+(C.current(p,start,a).op==='pulse'?'pulse':'')+'">'+esc(labelActor(a))+'</span>').join(icon('arrow',14))+
+      rows.map((r,i)=>'<button data-order="'+i+'">'+r.order.map(sender).join(icon('arrow',14))+
         '<span class="result '+(r.id==='ok'?'':'bad')+'">'+(r.id==='ok'?icon('check',15)+'Pass':icon('alert',15)+'Fail')+'</span></button>').join('');
     $('orders').querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>setTrace('order'+b.dataset.order));
+  }
+  function compareOrders(fix) {
+    const before=analysis.orders?.rows;
+    if(!before || before.length>6 || !before.some(r=>r.id!=='ok')) return '';
+    const updated=C.parse(fix.code), after=R.orders(updated)?.rows;
+    if(!after || before.length!==after.length ||
+        before.some((r,i)=>r.order.map(labelActor).join()!==after[i].order.map(a=>updated.tasks[a].name).join())) return '';
+    const cell=r=>r.id==='ok'?'<span class="accepted">'+icon('check',16)+'</span>':
+      '<span class="rejected">'+icon('alert',16)+'</span>';
+    const active=before.findIndex(r=>r.order.every((a,i)=>trace[i+1]?.event.actor===a));
+    return '<div class="tryorders"><div><b>Before</b><b>After</b></div>'+before.map((r,i)=>{
+      const order=esc(r.order.map(labelActor).join(' → '));
+      const title=order+' · '+r.id+' → '+after[i].id;
+      return '<button data-trial="'+i+'" aria-pressed="'+(i===active)+'" title="'+title+'" aria-label="'+title+'">'+cell(r)+cell(after[i])+'</button>';
+    }).join('')+'</div>';
   }
   function panel() {
     const {result,fix}=analysis;
@@ -188,7 +207,13 @@
         (fix.evidence.retained!=='0'?num(fix.evidence.retained)+' successful schedules preserved':'No prior successful schedules')];
       $('review').innerHTML='<h2>'+esc(fix.title)+'</h2><p>'+esc(fix.why)+'</p>'+
         '<div class="diff"><div class="minus">− '+esc(fix.before)+'</div>'+(fix.after?'<div class="plus">+ '+esc(fix.after)+'</div>':'')+'</div>'+
-        '<h3>Checked against the original</h3>'+rows.map(x=>'<div class="checkrow">'+icon('check')+esc(x)+'</div>').join('');
+        compareOrders(fix)+'<h3>Checked against the original</h3>'+rows.map(x=>'<div class="checkrow">'+icon('check')+esc(x)+'</div>').join('');
+      $('review').querySelectorAll('[data-trial]').forEach(b=>b.onclick=()=>{
+        const top=$('review').scrollTop;
+        setTrace('order'+b.dataset.trial);
+        $('review').scrollTop=top;
+        $('review').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+      });
       b.innerHTML='<div><b>Line '+fix.line+'</b><p>Review the application semantics.</p></div>'+btn('Apply &amp; replay '+icon('arrow'),'apply','primary');
       on('apply',()=>{
         const old={...item,selection,dirty,schedule:trace.slice(1).map(f=>f.event.actor)};
@@ -267,16 +292,28 @@
     $('seek').value=at;$('seek').style.setProperty('--done',(100*at/(total||1))+'%');
     $('play').disabled=!total;$('back').disabled=!at;$('next').disabled=at===total;
     $('caption').className=issue?'fault':end?'clear':'';
-    const desc=issue?issue.message:end?'All tasks finished. Every request in this trace was settled.':!outcome&&!total?'No terminal path found within the state limit.':describe(e);
+    const reset=issue?.id==='RL01' && e.local.some(op=>op.line===issue.line && op.variable===issue.variable && op.value===0);
+    const desc=reset?labelActor(issue.actor)+' clears '+issue.variable+'. '+labelActor(issue.client)+' is still waiting for a reply.':
+      issue?issue.message:end?'All tasks finished. Every request in this trace was settled.':!outcome&&!total?'No terminal path found within the state limit.':describe(e);
     $('caption').innerHTML=(l?btn('L'+l,'goLine',''):'')+'<span>'+esc(desc)+'</span>';
     if(l) on('goLine',()=>{if(reviewing){reviewing=false;panel()} focusLine(l,issue?'fault':'active')});
     if(!editing&&!reviewing) {
+      $('rewindID')?.remove();
       document.querySelectorAll('.line.active,.line.fault,.line.path,.line.ok').forEach(el=>el.className='line');
       if(e) {
         for(const op of e.local) if(op.test && op.taken) $('L'+op.line)?.classList.add('path');
         if(e.delivery)$('L'+e.delivery.line)?.classList.add('path');
       }
       focusLine(l||1,issue?'fault':end?'ok':'active');
+      if(reset && trace[at-1]?.state.t[issue.actor].vars[issue.variable]===issue.token) {
+        const line=$('L'+l),name=labelActor(issue.client);
+        line.insertAdjacentHTML('beforeend',btn(esc(name)+' '+icon('arrow',14)+' 0','rewindID',''));
+        const rewind=$('rewindID');
+        rewind.title='Step back to inspect '+issue.variable+' before the reset';
+        rewind.setAttribute('aria-label',rewind.title);
+        if(line.clientWidth<390 || line.scrollWidth>line.clientWidth+1 || line.clientHeight>38) rewind.remove();
+        else rewind.onclick=ev=>{ev.stopPropagation();move(at-1);inspect(issue.actor)};
+      }
     }
     RSFlow.draw({p:analysis.p,trace,at,outcome,host:$('stage')});
   }
@@ -305,7 +342,7 @@
     const waiting=s.t.map((v,a)=>v.mode==='reply'&&v.owner===actor?esc(labelActor(a)):null).filter(Boolean);
     const inbox=p.channels.map((ch,i)=>s.queues[i].length?'<div class="checkrow"><code>'+esc(ch)+'</code><span>'+
       s.queues[i].map(r=>esc(labelActor(r.sender))+(r.token?'':' (pulse)')).join(' → ')+'</span></div>':'').join('');
-    modal('<h2>'+esc(labelActor(actor))+' · '+t.mode.toUpperCase()+'</h2>'+
+    modal('<img class="modelPart" alt="" src="'+RSFlow.artwork(labelActor(actor),p.tasks[actor])+'"><h2>'+esc(labelActor(actor))+' · '+t.mode.toUpperCase()+'</h2>'+
       (t.mode==='done'?'<p>This task has returned.</p>':t.mode==='ready'&&!C.api[op.op]?'<p>Execution stopped at a protocol fault.</p>':'<p>'+(t.mode==='ready'?'Next call':'Blocked call')+' at line '+op.line+'<br><code>'+esc(sourceLine(p,op.line))+'</code></p>')+
       (t.mode==='reply'?'<p>Request received by <b>'+esc(labelActor(t.owner))+'</b>.</p>':'')+
       (waiting.length?'<p>Clients waiting for this task to reply · '+waiting.join(', ')+'</p>':'')+
@@ -328,7 +365,7 @@
       ...(r.success?[[icon('check',16)+'Passing trace',()=>setTrace('ok')]]:[]),null,['Search details',model]]);
   });
   function download(s,name) {
-    const url=URL.createObjectURL(new Blob([s],{type:'application/octet-stream'}));
+    const url=URL.createObjectURL(s instanceof Blob?s:new Blob([s],{type:'application/octet-stream'}));
     const a=document.createElement('a');a.href=url;a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(url),3000);
   }
@@ -336,7 +373,9 @@
     const {p,result,fix}=analysis;
     const seq=trace.slice(1).map(f=>f.event.actor), stem=item.file.replace(/\.c$/i,'');
     if(editing){download($('editor').value,(draft||item).file);return}
+    const kit=()=>download(base?RSKit(C.parse(base.src),p,base.schedule):RSKit(p,C.parse(fix.code),seq),stem+'.qnx.zip');
     menu('export',[
+      ...(base||fix?[[icon('layers')+'QNX test pair',kit,'ZIP']]:[]),
       [icon('code')+'Current C slice',()=>download(p.src,stem+'.c')],
       [icon('terminal')+'QNX 8.0 test',()=>download(RSTarget.emit(p,seq),stem+'.qnx.c')],
       ...(fix?[[icon('check')+'Patched C slice',()=>download(fix.code,stem+'.fixed.c')]]:[]),
@@ -440,6 +479,15 @@
   }
   on('captures',()=>captureView(captureInput?'local':'before'));
   function sampleBy(key){return samples.find(s=>s.key===key)}
+  function contract(pulse) {
+    const line=$('contract');
+    line.classList.toggle('tick',pulse);
+    $('frameTab').setAttribute('aria-pressed',String(!pulse));
+    $('pulseTab').setAttribute('aria-pressed',String(pulse));
+    $('route').innerHTML='<img src="'+(pulse?RSArtwork.timer:RSArtwork.camera)+'" alt="'+(pulse?'Timer':'Camera')+'">'+
+      '<div><b>'+(pulse?'MsgSendPulse':'MsgSend')+'</b><i></i><span>'+(pulse?'0 · No reply':'Positive ID · Reply due')+'</span></div>'+
+      '<img src="'+RSArtwork.chip+'" alt="Fusion server">';
+  }
   function lesson(n) {
     if(location.hash!=='#codelab' && location.protocol!=='blob:')history.replaceState(null,'','#codelab');
     hidden('logview',true);$('captures').classList.remove('active');
@@ -447,9 +495,9 @@
     $('home').classList.remove('active');$('learn').classList.add('active');
     const lessons=[
       ['The contract','Who owes a reply?','pair',
-        '<p>A camera and a lidar each send a frame to one fusion task. Both clients call <code>MsgSend</code>. Each waits until the server acknowledges its request. The timer uses <code>MsgSendPulse</code> on the same channel to signal a tick.</p>'+
-        '<pre>rcvid_t id = MsgReceive(frames_ch, &amp;packet,\\n                        sizeof packet, NULL);</pre>'+
-        '<p>On QNX 8.0 a message returns a positive receive ID. Keep it until you call <code>MsgReply</code> or <code>MsgError</code> exactly once. A pulse returns zero and needs neither. On an actual target also handle errors such as −1.</p>'+
+        '<p>A camera and a lidar send frames to a fusion service. A timer shares their channel. Switch between a frame and a tick to see what <code>MsgReceive</code> returns.</p>'+
+        '<div id="contract"><div class="switch">'+btn('Camera frame','frameTab','')+btn('Timer tick','pulseTab','')+'</div><div id="route" aria-live="polite"></div></div>'+
+        '<p>Each sensor waits for the server. Keep its positive receive ID until you call <code>MsgReply</code> or <code>MsgError</code> once. A pulse returns zero and needs neither. A return of −1 signals a receive error.</p>'+
         '<h3>Which value must be settled?</h3>', ['0','A positive ID','−1'],1,'A positive ID identifies the blocked sender. Losing the final copy can strand that sender.'],
       ['Break the pair','Move the tick by one call','pair',
         '<p>Open the experiment. Replay until the fusion task accepts the first frame. Watch the camera move from SEND to REPLY. Now let the timer pulse arrive before the second frame.</p>'+
@@ -467,10 +515,10 @@
         '<p>Try this reordering if the contract allows early acknowledgement. Check for four passing schedules. If the caller needs a completed thumbnail, redesign the interface to use a separate worker or completion event.</p>'+
         '<h3>What changes when the reply moves?</h3>', ['Only speed','The service contract may change'],1,'A successful IPC check cannot establish what an acknowledgement means to the application.'],
       ['On target','Turn an order into a QNX test','pair',
-        '<p>Open the pairing experiment, select the failing order, then <b>Export → QNX 8.0 test</b>. With a licensed QNX SDP 8.0 environment on a development host, build the exported source for an x86-64 target.</p>'+
-        '<pre>qcc -Vgcc_ntox86_64 -std=gnu11 \\\\n    -o pair pair.qnx.c</pre>'+
-        '<p>Transfer the binary to a QNX 8.0 x86-64 target and run <code>./pair</code>. For a single reader with one channel a gate admits one producer at a time until the real receive returns. Inspect the logged positive ID, the zero and any missing reply. The watchdog exits with 124 if execution exceeds five seconds. A timeout alone is inconclusive.</p>'+
-        '<p>Repeat after applying the fix. Check for two replies and all four tasks finishing. The portable checker runs on the host independently of this optional experiment.</p>'+
+        '<p>Open the pairing example and leave the timer second. Choose <b>Export → QNX test pair</b>. Extract the ZIP and build both experiments with QNX SDP 8.0 on the host.</p>'+
+        '<pre>qcc -Vgcc_ntox86_64 -std=gnu11 -o before before.c\\nqcc -Vgcc_ntox86_64 -std=gnu11 -o after after.c</pre>'+
+        '<p>Transfer both programs to a QNX 8.0 x86-64 test target. Run <code>./before 2&gt;before.rlp</code> and <code>./after 2&gt;after.rlp</code>. Both tests release the next producer when the server receives. An exit of 124 means the five-second watchdog fired. A timeout alone is inconclusive.</p>'+
+        '<p>In <b>Captures</b>, open each log. Look for a pulse between two positive IDs. After the fix, check for two replies, successful client returns and all four tasks finishing.</p>'+
         '<h3>Which API creates the channel?</h3>', ['ConnectAttach','ChannelCreate'],1,'ConnectAttach creates a connection to an existing channel. The generated test uses a side channel for the connection.'],
       ['Challenge','Fix a display service','pulse',
         '<p>One sensor client and one clock share a channel. The display receives twice and tries to reply to both. Keep both receives, acknowledge the sensor with MsgReply, and let the pulse pass without a reply.</p>'+
@@ -484,6 +532,11 @@
       '<div class="btns">'+btn(n===5?'Check my fix':'Open experiment '+icon('arrow'),'experiment','primary')+
       (n===5?btn('Hint','hint','outline'):'')+btn(n===5?'Start over':'Next lesson '+icon('arrow'),'advance','outline')+'</div></article></section>';
     $('lab').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>lesson(+b.dataset.c));
+    if(n===0){
+      contract(false);
+      on('frameTab',()=>contract(false));
+      on('pulseTab',()=>contract(true));
+    }
     $('lab').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('answer').textContent=(+b.dataset.q===correct?'Correct. ':'Try again. ')+why});
     on('advance',()=>lesson((n+1)%lessons.length));
     on('experiment',()=>safe(()=>load(sampleBy(key))));

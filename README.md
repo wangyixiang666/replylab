@@ -2,7 +2,7 @@
 
 # ReplyLab
 
-**Find the one ordering that strands a QNX 8.0 client.** ReplyLab is an offline host tool for developers who write message-passing services. It explores a finite C protocol, shows a shortest failure beside the source, tests local edits and exports a C experiment for the target.
+**Which message order strands a QNX 8.0 client?** ReplyLab is an offline host tool for developers who write message-passing services. It explores a finite C protocol, shows a shortest failure beside the source, tests local edits and exports paired C experiments for the target.
 
 [Open ReplyLab](https://wangyixiang666.github.io/replylab/) · [Watch the demo](https://youtu.be/AjKBd94yVrU) · [Interactive codelab](https://wangyixiang666.github.io/replylab/#codelab) · [Tutorial](docs/codelab.md) · [Model](docs/model.md) · [Evidence](evidence/README.md) · [QNX target guide](docs/target.md)
 
@@ -12,8 +12,9 @@ Download the repository and double-click **[index.html](index.html)**. The compl
 
 1. In **Sensor pairing**, two clients send frames to a fusion task. A timer pulse lands between them. The highlighted assignment erases the only saved receive ID for the first client.
 2. Click **Swap 2 & 3**. The same source now finishes. Open **Orders · 6** to see exactly which two orders fail.
-3. Select a failing order, then **Shortest**. Just four calls suffice. Click a thread name to inspect its receive IDs and wait state.
-4. Select **Review fix** and **Apply & replay**. Both clients get a reply. The checker also verifies the other orders and the previously successful schedules.
+3. Select a failing order. Click **camera → 0** or **lidar → 0** on line 23 to inspect the saved receive ID just before the reset. Close the inspector and try **Shortest**. Four calls suffice to lose the ID.
+4. Open **Review fix**. Each column compares a single order before and after the edit. Select one and choose **Apply & replay**. Both clients get a reply. The checker also verifies the other orders and the previously successful schedules.
+5. Choose **Export → QNX test pair**. A single ZIP holds both source slices, two standalone C tests, a replayable trace and build instructions. The generated tests use the same producer prefix when the protocol supports gating.
 
 ![ReplyLab showing the failing C assignment and the blocked camera](media/workbench.png)
 
@@ -82,3 +83,5 @@ For the kernel contracts, see the QNX 8.0 references for [MsgSend](https://www.q
 The protocol model abstracts timing, data and kernel errors. Use it for protocol review and regression testing. A passing check cannot establish deadlines, payload correctness or production safety.
 
 [MIT](LICENSE). This independent tool was developed with AI coding assistance. The finite model, generated code and measurements are available for inspection.
+
+The four original component illustrations are included in [ui/parts](ui/parts). The embedded Latin subset of [Manrope](https://github.com/googlefonts/manrope) is distributed under the [SIL Open Font License](ui/parts/OFL.txt). Its copyright notice and license travel with each offline build.

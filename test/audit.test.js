@@ -21,6 +21,12 @@ test('ID reuse after settlement and cross-thread replies are legal',()=>{
   A.notEqual(r.rows[0].receive.thread,r.rows[0].settle.thread);
   A.equal(r.rows[1].status,'error');
 });
+test('receive IDs must fit in the positive range of a signed 64-bit rcvid_t',()=>{
+  const check=id=>audit(records('RECV '+id,'REPLY '+id)).status;
+  A.equal(check('9223372036854775807'),'balanced');
+  A.equal(check('9223372036854775808'),'unknown');
+  A.equal(check('-1'),'unknown');
+});
 test('handle open IDs, failed calls and pulses at explicit boundaries',()=>{
   const r=audit(records('RECV 1','PULSE 0','REPLY_ERR 1','RECV_ERR 14'));
   A.equal(r.status,'review');
