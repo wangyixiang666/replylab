@@ -1,0 +1,1832 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReplyLab · QNX IPC workbench</title>
+<style>*{box-sizing:border-box}
+:root{
+ --paper:#f3f4f1;--ink:#172723;--sub:#66706c;--line:#dce1dc;--green:#116445;--mint:#b8fa95;--red:#bd4737;
+ --mono:"Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+ --sans:"Inter","Segoe UI",Arial,sans-serif;
+ --margin:clamp(22px,3.3vw,68px);
+}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button,a{touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;background:none;padding:0;cursor:pointer;font-size:14px;font-weight:550;border-radius:9px;white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #569dff;outline-offset:2px}
+svg{flex-shrink:0;vertical-align:middle}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:3px}
+i[data-i]{display:inline-flex}
+header,.top,.flowhead,.codehead,.transport,.choose,.tools,.brand,nav,#numbers,.flowhead b,.codehead b,#mode,.btns,#actions{display:flex;align-items:center}
+header{height:74px;padding:0 var(--margin);background:white;border-bottom:1px solid var(--line);gap:clamp(16px,2.2vw,44px)}
+.brand{font-size:24px;font-weight:700;letter-spacing:-1.15px;gap:11px}
+.edition{margin-left:-14px;font:600 12px var(--mono);letter-spacing:.1px;color:#466056;background:#eef2ee;border-radius:6px;padding:5px 8px}
+nav{height:100%;gap:clamp(18px,2vw,36px);margin-left:1.4vw}
+nav button{height:100%;border-radius:0;color:#68736e;font-size:15px;font-weight:500;position:relative}
+nav button.active,nav button:hover{color:var(--ink)}
+nav button.active{font-weight:650}
+nav button.active:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#193831;border-radius:3px}
+.tools{gap:13px;margin-left:auto}
+.plain,.outline,.primary,.secondary{min-height:39px;padding:0 14px}
+.outline{box-shadow:inset 0 0 0 1px #d6ddd8;background:white}
+.outline:hover,.plain:hover{background:#eff2ef}
+.primary{background:var(--ink);color:white;min-height:42px;padding:0 18px}
+.primary:hover{background:#2d5148}
+.secondary{background:#e9ede8}
+.secondary:hover{background:#dce5de}
+main{max-width:1840px;margin:auto;padding:0 var(--margin) 30px}
+.top{height:clamp(83px,11.2vh,124px);justify-content:space-between;gap:14px}
+.choose{gap:18px}
+#sample{gap:13px;max-width:46vw}
+#sampleName{font-size:clamp(23px,2vw,34px);font-weight:650;letter-spacing:-.95px;overflow:hidden;text-overflow:ellipsis}
+#sample:hover{color:var(--green)}
+#verdict,.badge{display:inline-flex;align-items:center;font-size:13px;font-weight:600;color:#ae4030;background:#ffe4dc;gap:8px;border-radius:99px;padding:7px 12px}
+#mark,.point{width:7px;height:7px;background:currentColor;border-radius:50%}
+#verdict.good,.good{background:#d4f1dc;color:#146344}
+#verdict.warn{background:#fff0c9;color:#79531b}
+#numbers{gap:clamp(14px,2vw,34px);color:var(--sub);font-size:14px}
+#numbers b{font-family:var(--mono);font-size:16px;font-weight:600;color:#243531;margin-right:6px}
+#numbers .bad b{color:var(--red)}
+.work{display:grid;grid-template-columns:minmax(0,1.31fr) minmax(0,1fr);gap:clamp(16px,1.5vw,28px);height:clamp(584px,calc(100dvh - 104px - clamp(83px,11.2vh,124px)),1060px)}
+.panel{min-width:0;display:flex;flex-direction:column;border-radius:19px;overflow:hidden;box-shadow:0 2px 4px #10281f05,0 12px 28px #10281f04}
+.flow{background:#122120;color:white;position:relative;--edge:#ffffff1e;--dim:#98ada7;--teal:#92e8d6;--yellow:#ffd58a;--pink:#ff897b}
+.flowhead,.codehead{justify-content:space-between;padding:0 23px;min-height:64px;border-bottom:1px solid var(--edge);gap:10px}
+.flowhead b,.codehead b{font-size:16px;letter-spacing:-.25px;font-weight:600;gap:11px;min-width:0}
+.flowhead b>svg{color:var(--mint)}
+#mode{gap:3px;padding:4px;background:#0c1717;border-radius:10px}
+#mode:empty{display:none}
+#mode button{padding:6px 12px;min-height:29px;border-radius:7px;color:#a5b7b0;font-size:13px}
+#mode button.active{background:#364844;color:#fff;box-shadow:0 1px 4px #0003}
+#mode button:hover{color:#fff}
+#ordering{min-height:60px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;border-bottom:1px solid #ffffff12;background:#1a2b29;flex-wrap:wrap;padding:10px 18px}
+#ordering:empty{display:none}
+.ord{font-family:var(--mono);color:#b7e5da;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.ord.pulse{color:var(--yellow)}
+#ordering button{margin-left:10px;padding:7px 12px;gap:7px;border-radius:7px;background:#ffffff12;color:#e3f4ed;font-size:13px}
+#ordering button:hover{background:#ffffff23}
+#orders{flex:1;min-height:0;overflow:auto;padding:16px 24px;scrollbar-width:thin;scrollbar-color:#47655f transparent}
+#orders h2{margin:4px 0 8px;letter-spacing:-.45px;font-size:20px}
+#orders p{font-size:15px;color:#b4c8c1;line-height:1.45;margin:0 0 14px}
+#orders button{display:flex;width:100%;justify-content:flex-start;padding:12px 15px;margin:7px 0;gap:12px;border:1px solid var(--edge);background:#ffffff03}
+#orders button:hover{background:#ffffff12}
+#orders .result{display:flex;gap:6px;align-items:center;margin-left:auto;color:var(--mint)}
+#orders .result.bad{color:var(--pink)}
+#listing{overflow-x:hidden}
+#listing .lines{min-width:0}
+#listing .line{white-space:pre-wrap;align-items:flex-start;padding-right:11px}
+#listing .line>span{overflow-wrap:anywhere;min-width:0;flex:1}
+#listing .line em{flex:none}
+#verdict{transition:none}
+@media(max-width:600px){
+ #orders{padding:10px 12px}
+ #orders button{gap:6px;padding:12px 9px}.ord{font-size:12px}
+ #mode button{padding:4px 6px!important}
+ .flowhead b{font-size:13px}
+}
+#stage{position:relative;flex:1;min-height:0;overflow:auto;scrollbar-color:#4d6761 transparent;scrollbar-width:thin;background-image:radial-gradient(#d2fff209 .9px,transparent 1px);background-size:15px 15px;background-position:center}
+#stage>svg{display:block;overflow:visible}
+#stage svg text{font-family:var(--mono);pointer-events:none}
+#stage svg .step{cursor:pointer}
+.step:hover .zone{fill:#ffffff0a}
+.threadHead{cursor:pointer}
+.threadHead:hover rect,.threadHead:focus rect{fill:#ffffff0c}
+#exercise{width:100%;height:390px;resize:vertical;border:1px solid var(--line);border-radius:12px;white-space:pre;tab-size:4;padding:15px;font:14px/1.6 var(--mono);color:#213a33;background:#f6f8f6}
+#grade{color:#23593f;margin:10px 0;line-height:1.55}
+#caption{min-height:60px;margin:0 22px;padding:13px 15px;display:flex;align-items:center;border-radius:11px;background:#203632;color:#e1f3ed;font-size:14px;line-height:1.5;gap:12px;overflow-wrap:anywhere}
+#caption.fault{background:#3a2c29;color:#ffcec5}
+#caption.clear{background:#203d32;color:#c7f4c9}
+#caption button{font:600 12px var(--mono);background:#ffffff14;padding:5px 8px;flex:none;border-radius:6px}
+#caption button:hover{background:#ffffff24}
+.transport{min-height:76px;padding:0 24px;gap:15px}
+.transport button{height:33px;width:24px;color:#bbcdc6}
+.transport button:hover{color:#fff}
+.transport #play{background:var(--mint);color:#112b21;border-radius:50%;width:39px;height:39px;flex:none}
+.transport #play:hover{background:#dcffbe}
+#seek{flex:1;min-width:60px;appearance:none;cursor:pointer;border-radius:10px;background:linear-gradient(to right,var(--mint) var(--done),#3b504b var(--done));height:5px}
+#seek::-webkit-slider-thumb{appearance:none;background:#e8ffda;border-radius:50%;width:13px;height:13px;box-shadow:0 0 0 4px #b8fa9515}
+#position{font:13px var(--mono);color:#dce9e5;white-space:nowrap}
+.source{background:#fff;--edge:#e3e8e4;border:1px solid #d9dfdb}
+.codehead b{font:600 14px var(--mono)}
+#fileName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#actions{gap:6px}
+#actions button{font-size:13px;min-height:33px;padding:0 12px}
+#listing,#review,#editor{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#cdd5ce transparent}
+#listing,#editor{font:clamp(12px,.93vw,15px)/1.83 var(--mono);font-variant-ligatures:none;padding:14px 0;tab-size:4}
+#editor{padding:15px 18px;resize:none;border:0;white-space:pre;background:#fbfcfa;outline:0;box-shadow:inset 0 0 0 2px #549c78}
+.lines{min-width:max-content}
+.line{display:flex;align-items:center;min-height:1.83em;white-space:pre;color:#253932;border-left:3px solid transparent}
+.line em{color:#98a39e;font:inherit;text-align:right;width:3.65em;margin-right:1.55em;flex:none;user-select:none}
+.line.fault{background:#ffebe6;border-color:#ea796a}
+.line.active{background:#e6f3f2;border-color:#4ea496}
+.line.ok{background:#e3f7dd;border-color:#6eba6a}
+.line.path{background:#fff6df}
+.line.fault em,.line.active em,.line.ok em{color:var(--ink)}
+.line[data-step]{cursor:pointer}
+.line[data-step]:hover{box-shadow:inset 4px 0 #619784}
+.kw{color:#8151a4}.fn{color:#006b76;font-weight:600}.num{color:#b25628}.lit{color:#258253}.comment{color:#81958b;font-style:italic}
+#insight{padding:19px 23px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-top:1px solid var(--edge);background:#fbfcfa}
+#insight b{font-size:16px;letter-spacing:-.3px;font-weight:620}
+#insight p{margin:4px 0 0;color:var(--sub);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#insight button{flex-shrink:0}
+#insight .err{color:var(--red)}
+#review{padding:clamp(22px,2vw,38px)}
+#review h2,dialog h2{letter-spacing:-.7px;font-size:24px;margin:0 0 10px}
+#review p,dialog p,.lesson p{font-size:15px;color:#54635d;line-height:1.58;margin:0 0 18px}
+.diff{background:#f3f6f3;border-radius:11px;margin:23px 0;overflow:auto;font:14px/1.8 var(--mono)}
+.diff div{padding:8px 15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.diff .minus{background:#ffebe8;color:#9c3d2f}
+.diff .plus{background:#def4e4;color:#215742}
+.checkrow{padding:13px 0;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;font-size:15px}
+.checkrow svg{color:var(--green)}
+#menu,dialog,#toast{z-index:10;border-radius:15px;background:#fff;box-shadow:0 12px 50px #06251e21,0 2px 6px #06251e0d;border:1px solid #dae1db}
+#menu{position:fixed;max-width:calc(100vw - 22px);max-height:65vh;overflow:auto;padding:7px;min-width:240px}
+#menu button{display:flex;justify-content:flex-start;text-align:left;padding:12px 14px;width:100%;white-space:normal;overflow-wrap:anywhere}
+#menu button:hover{background:#f0f4f1}
+#menu button small{margin-left:auto;font:12px var(--mono);color:#718078}
+#menu hr{border:0;border-top:1px solid var(--line)}
+dialog{margin:auto;padding:32px;width:min(596px,92vw);color:var(--ink);max-height:86vh}
+dialog::backdrop{background:#0b23215e;backdrop-filter:blur(4px)}
+dialog h3{font-size:17px;margin:22px 0 8px}
+dialog .btns{gap:10px;justify-content:flex-end}
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);padding:14px 20px;background:var(--ink);color:white;font-size:15px}
+#lab{max-width:1140px;padding-top:5vh}
+.lesson{display:grid;grid-template-columns:210px 1fr;gap:clamp(20px,3.4vw,68px)}
+.chapters{display:flex;flex-direction:column;gap:8px}
+.chapters button{justify-content:flex-start;gap:12px;padding:14px 15px;color:#5e6e67}
+.chapters button.active{background:#dceae0;color:#145233}
+.chapters span{font-family:var(--mono)}
+article{border:1px solid var(--line);background:white;border-radius:19px;padding:clamp(20px,3vw,52px);min-width:0}
+article h1{font-size:clamp(27px,2.5vw,40px);letter-spacing:-1.25px;line-height:1.12;margin:0 0 24px}
+article h3{font-size:18px;margin:25px 0 12px}
+article pre{background:#122120;border-radius:10px;padding:20px;color:#c9f2d9;line-height:1.7;font-size:14px;overflow:auto}
+code,pre{font-family:var(--mono)}
+article code,dialog code{font-size:.94em;background:#ecf2ef;border-radius:4px;padding:2px 4px}
+article .btns{justify-content:space-between;gap:9px;margin-top:24px}
+.quiz{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.quiz button{padding:10px 14px}
+@media(max-height:810px) and (min-width:961px){
+ header{height:62px}.top{height:78px}.work{height:calc(100dvh - 160px);min-height:528px}
+ .codehead,.flowhead{min-height:54px}#ordering{min-height:50px;padding:7px}
+ .transport{min-height:64px}#caption{min-height:50px;padding:10px 13px}
+ #insight{padding:15px 18px}.brand>svg{width:35px}
+}
+@media(max-width:1150px){
+ :root{--margin:20px}.work{grid-template-columns:1.18fr 1fr}
+ #numbers{gap:12px;font-size:13px}.flowhead,.codehead{padding:0 16px}
+ .edition{display:none}#insight{flex-wrap:wrap;padding:16px}
+ .line em{width:2.6em;margin-right:.9em}#listing{font-size:12px}
+}
+@media(max-width:960px){
+ header{height:auto;flex-wrap:wrap;gap:10px;padding-top:12px}.tools{gap:4px}
+ nav{order:3;width:100%;height:44px;margin:0;justify-content:center;gap:34px}
+ .work{display:flex;flex-direction:column;height:auto}
+ .panel{flex:none;min-height:0}.flow{height:655px}.source{height:595px}
+ .top{align-items:flex-start;justify-content:center;gap:10px;flex-direction:column;height:108px}
+ #sample{max-width:61vw}.choose{gap:9px}#numbers{gap:18px}
+ .lesson{display:block}.chapters{flex-direction:row;overflow:auto;margin-bottom:14px}
+}
+@media(max-width:600px){
+ :root{--margin:11px}.brand{font-size:20px;gap:6px}.brand>svg{width:31px;height:31px}
+ .tools button{font-size:12px;min-height:34px;padding:0 8px;gap:5px}
+ .tools button>svg:first-child{display:none}.panel{border-radius:14px}
+ #sampleName{font-size:20px}#sample{gap:3px;max-width:56vw}#verdict{font-size:12px;padding:6px 9px}
+ #numbers,#numbers b{font-size:12px;line-height:1.4}#numbers{gap:12px;flex-wrap:wrap}
+ .flowhead b{font-size:14px;gap:5px}.flowhead b svg{display:none}
+ .flowhead{min-height:54px;padding:0 12px}#mode button{font-size:12px;padding:5px 9px}
+ .transport{gap:10px;padding:0 14px;min-height:64px}
+ .flow{height:590px}.source{height:570px}#caption{margin:0 13px;font-size:13px}
+ #ordering{gap:7px;font-size:12px;padding:7px}#ordering button{margin:0;font-size:12px;padding:7px}
+ #insight{gap:10px}.ord{max-width:80px}
+ #lab{padding-top:22px}.btns{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#logview{max-width:1470px}
+#logview h1{font-size:clamp(25px,2vw,32px);letter-spacing:-.9px}
+.ledger{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,25%);gap:24px;align-items:start}
+.ledger section,.ledger aside{background:white;border:1px solid var(--line);border-radius:19px;padding:22px 28px}
+.ledger section{min-width:0}
+.ledger aside h2{font-size:20px;margin:4px 0 12px}
+.ledger aside>div,.logbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logbar{flex-wrap:wrap}
+.ledger aside>div{padding:15px 0;color:#5e6c65;border-bottom:1px solid var(--line)}
+.ledger aside b{font:600 18px var(--mono);color:var(--ink)}
+.ledger aside button{margin-top:25px}
+.logbar>span{overflow-wrap:anywhere}
+.logbar>span,.logfoot{font-size:15px;line-height:1.5;color:var(--sub)}
+.logfoot{padding:19px 0 4px}
+.receipts{margin-top:23px;display:grid;gap:9px}
+.receipt{display:grid;grid-template-columns:110px minmax(100px,1fr) 110px minmax(46px,auto);align-items:center;gap:22px;padding:26px;background:#142422;color:var(--mint);border-radius:12px;--tone:#97edcc}
+.receipt.open{--tone:#ff9787}.receipt.tick{--tone:#ffd78f}
+.receipt b{color:var(--tone);display:block;font:600 15px var(--mono);margin-bottom:5px}
+.receipt code,.thread{color:#a5bbb5;font-size:13px;overflow-wrap:anywhere}
+.thread{font:13px var(--mono);justify-self:end;max-width:140px}
+.bridge{text-align:center;position:relative;min-width:0}
+.bridge:before{content:"";position:absolute;top:50%;left:0;right:0;border-top:1.5px solid var(--tone)}
+.tick .bridge:before,.open .bridge:before{border-top-style:dashed}
+.bridge span{position:relative;color:var(--tone);background:#142422;padding:5px 10px;border-radius:8px;font:14px var(--mono);overflow-wrap:anywhere}
+.btns{gap:10px}
+.records{background:#122120;color:#c9f2d9;border-radius:10px;font-size:13px;padding:18px;overflow:auto;max-height:50vh;line-height:1.8}
+@media(max-width:960px){
+ .ledger{display:flex;flex-direction:column}.ledger section,.ledger aside{width:100%;padding:15px}
+ #logview .top{height:auto;padding:14px 0}#logview h1{margin:2px 0}
+}
+@media(max-width:600px){
+ nav{gap:17px}nav button{font-size:14px}
+ .receipt{gap:8px;grid-template-columns:1fr 1fr 1fr;padding:17px 12px}.thread{display:none}
+ .receipt b,.bridge span{font-size:12px}.receipt code{font-size:11px}
+ .ledger section{padding:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#172724"/><path d="M9 17h24l-7-7M35 27H11l7 7" fill="none" stroke="#b8fa95" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    ReplyLab
+  </div>
+  <span class="edition">QNX 8.0</span>
+  <nav><button id="home" class="active">Workbench</button><button id="captures">Captures</button><button id="learn">Codelab</button><button id="model">Model</button></nav>
+  <div class="tools">
+    <button id="openFile" class="plain"><i data-i="folder"></i>Open C file</button>
+    <button id="export" class="outline"><i data-i="down"></i>Export<i data-i="chevron"></i></button>
+    <input type="file" id="file" accept=".c,.txt" hidden>
+  </div>
+</header>
+<main id="bench">
+  <div class="top">
+    <div class="choose">
+      <button id="sample" aria-label="Select protocol"><span id="sampleName"></span><i data-i="chevron"></i></button>
+      <button id="verdict"><span id="mark"></span><span id="status"></span><i data-i="chevron"></i></button>
+    </div>
+    <div id="numbers"></div>
+  </div>
+  <div class="work">
+    <section class="flow panel" aria-label="Message flow">
+      <div class="flowhead">
+        <b><i data-i="wave"></i>Message flow</b>
+        <div id="mode"></div>
+      </div>
+      <div id="ordering"></div>
+      <div id="orders" hidden></div>
+      <div id="stage" tabindex="0" role="group" aria-label="Interactive trace, use left and right arrow keys to step"></div>
+      <div id="caption" aria-live="polite"></div>
+      <div class="transport">
+        <button id="play" aria-label="Replay"></button>
+        <button id="back" title="Previous step" aria-label="Previous step"><i data-i="prev"></i></button>
+        <button id="next" title="Next step" aria-label="Next step"><i data-i="next"></i></button>
+        <input type="range" id="seek" min="0" step="1" max="5" aria-label="Trace step">
+        <span id="position"></span>
+      </div>
+    </section>
+    <section class="source panel" aria-label="C source">
+      <div class="codehead"><b><i data-i="code"></i><span id="fileName"></span></b><div id="actions"></div></div>
+      <div id="listing" tabindex="0"></div>
+      <textarea spellcheck="false" id="editor" autocorrect="off" autocapitalize="off" aria-label="Edit C source" hidden></textarea>
+      <div id="review" hidden></div>
+      <div id="insight"></div>
+    </section>
+  </div>
+</main>
+<main id="lab" hidden></main>
+<main id="logview" hidden></main>
+<div id="menu" role="menu" hidden></div>
+<dialog id="modal"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>globalThis.RSSamples=[{"key":"pair","label":"Sensor pairing","file":"pair.c","src":"#include \"replylab.h\"\n\nCHANNEL(frames);\n\nTASK(camera) {\n    MsgSend(frames_co, \"C\", 2, NULL, 0);\n}\n\nTASK(lidar) {\n    MsgSend(frames_co, \"L\", 2, NULL, 0);\n}\n\nTASK(timer) {\n    MsgSendPulse(frames_co, -1, _PULSE_CODE_MINAVAIL, 1);\n}\n\nTASK(fusion) {\n    struct _pulse packet;\n    rcvid_t pending = 0;\n    for (int i = 0; i \u003c 3; ++i) {\n        rcvid_t id = MsgReceive(frames_ch, &packet, sizeof packet, NULL);\n        if (id == 0) {\n            pending = 0;\n            continue;\n        }\n        if (pending == 0) {\n            pending = id;\n        } else {\n            MsgReply(pending, EOK, NULL, 0);\n            MsgReply(id, EOK, NULL, 0);\n            pending = 0;\n        }\n    }\n}\n"},{"key":"cycle","label":"Nested callback","file":"cycle.c","src":"#include \"replylab.h\"\n\nCHANNEL(catalog);\nCHANNEL(preview);\n\nTASK(indexer) {\n    struct _pulse packet;\n    rcvid_t job = MsgReceive(catalog_ch, &packet, sizeof packet, NULL);\n    MsgSend(preview_co, \"A\", 2, NULL, 0);\n    MsgReply(job, EOK, NULL, 0);\n}\n\nTASK(renderer) {\n    struct _pulse packet;\n    MsgSend(catalog_co, \"B\", 2, NULL, 0);\n    rcvid_t thumb = MsgReceive(preview_ch, &packet, sizeof packet, NULL);\n    MsgReply(thumb, EOK, NULL, 0);\n}\n"},{"key":"pulse","label":"Pulse handling","file":"pulse.c","src":"#include \"replylab.h\"\n\nCHANNEL(data);\n\nTASK(sensor) {\n    MsgSend(data_co, \"A\", 2, NULL, 0);\n}\n\nTASK(clock_tick) {\n    MsgSendPulse(data_co, -1, _PULSE_CODE_MINAVAIL, 7);\n}\n\nTASK(display) {\n    struct _pulse evt;\n    for (int n = 0; n \u003c 2; ++n) {\n        rcvid_t key = MsgReceive(data_ch, &evt, sizeof evt, NULL);\n        MsgReply(key, EOK, NULL, 0);\n    }\n}\n"},{"key":"duplicate","label":"Stale alias","file":"duplicate.c","src":"#include \"replylab.h\"\n\nCHANNEL(cache);\n\nTASK(request) {\n    MsgSend(cache_co, \"A\", 2, NULL, 0);\n}\n\nTASK(storage) {\n    struct _pulse evt;\n    rcvid_t key = MsgReceive(cache_ch, &evt, sizeof evt, NULL);\n    rcvid_t saved = key;\n    MsgError(key, EBUSY);\n    MsgReply(saved, EOK, NULL, 0);\n}\n"},{"key":"workers","label":"Shared workers","file":"workers.c","src":"#include \"replylab.h\"\n\nCHANNEL(jobs);\n\nTASK(producer) {\n    for (int j = 0; j \u003c 2; ++j) {\n        MsgSend(jobs_co, \"X\", 2, NULL, 0);\n    }\n}\n\nTASK(worker_a) {\n    struct _pulse p;\n    rcvid_t id = MsgReceive(jobs_ch, &p, sizeof p, NULL);\n    MsgReply(id, EOK, NULL, 0);\n}\n\nTASK(worker_b) {\n    struct _pulse p;\n    rcvid_t id = MsgReceive(jobs_ch, &p, sizeof p, NULL);\n    MsgError(id, EAGAIN);\n}\n"}];
+globalThis.RSCaptures={"before":"# ReplyLab Linux pthread test double. Normalized PID, TIDs, time origin.\nRLP1 1 1 1 0 BEGIN 0 0 -\nRLP1 2 1 2 404118 RECV 1 21 slice.c\nRLP1 3 1 2 694577 PULSE 0 21 slice.c\nRLP1 4 1 2 947077 RECV 2 21 slice.c\nRL watchdog expired\n","after":"# ReplyLab Linux pthread test double. Normalized PID, TIDs, time origin.\nRLP1 1 1 1 0 BEGIN 0 0 -\nRLP1 2 1 2 301652 RECV 1 21 slice.c\nRLP1 3 1 2 614621 PULSE 0 21 slice.c\nRLP1 4 1 2 851895 RECV 2 21 slice.c\nRLP1 5 1 2 960033 REPLY 1 28 slice.c\nRLP1 6 1 2 1105101 REPLY 2 29 slice.c\nRLP1 7 1 1 1868039 END 0 0 -\n"};
+globalThis.RSNative={"header":"#ifndef REPLYLAB_H\n#define REPLYLAB_H\n#include \u003cerrno.h>\n#include \u003cstddef.h>\n#ifdef RL_HOST\n#include \"oracle.h\"\n#else\n#include \u003csys/neutrino.h>\n#include \u003cpthread.h>\n#include \u003cstdio.h>\n#include \u003cstdlib.h>\n#include \u003cunistd.h>\n#include \u003csignal.h>\n#include \u003cstdint.h>\n#endif\n\n#define CHANNEL(n) static int n##_ch, n##_co\n#define TASK(n) static void rl_body_##n(void)\n#endif\n","capture":"/* QNX 8.0 only. Gate producer admission in a single-channel, single-reader\n * litmus test. Advance only when the real MsgReceive returns. No sleeps. */\nstatic _Thread_local int rl_id;\nstatic pthread_mutex_t rl_lock = PTHREAD_MUTEX_INITIALIZER;\nstatic pthread_cond_t rl_change = PTHREAD_COND_INITIALIZER;\nstatic int rl_pos, rl_busy;\n\nstatic void rl_admit(void) {\n    pthread_mutex_lock(&rl_lock);\n    while (rl_pos \u003c rl_count && (rl_busy || rl_order[rl_pos] != rl_id))\n        pthread_cond_wait(&rl_change, &rl_lock);\n    if (rl_pos \u003c rl_count) rl_busy = 1;\n    pthread_mutex_unlock(&rl_lock);\n}\nstatic void rl_note(const char *op, int line, long long value) {\n    fprintf(stderr, \"RL %d %d %s %lld\\n\", rl_id, line, op, value);\n}\nstatic long rl_send(int c, const void *s, size_t n, void *r, size_t m, int line) {\n    rl_admit();\n    rl_note(\"send\", line, c);\n    errno = 0;\n    long rc = MsgSend(c, s, n, r, m);\n    int err = errno;\n    rl_note(\"return\", line, rc == -1 ? -err : rc);\n    return rc;\n}\nstatic int rl_pulse(int co, int priority, int code, long value, int line) {\n    rl_admit();\n    rl_note(\"pulse\", line, co);\n    if (MsgSendPulse(co, priority, code, value) == -1) { perror(\"MsgSendPulse\"); exit(2); }\n    return 0;\n}\nstatic void rl_after_receive(void) {\n    pthread_mutex_lock(&rl_lock);\n    if (rl_pos \u003c rl_count) {\n        rl_pos++;\n        rl_busy = 0;\n        pthread_cond_broadcast(&rl_change);\n    }\n    pthread_mutex_unlock(&rl_lock);\n}\n#define REPLYLAB_IMPLEMENTATION\n#define RLP_AFTER_RECEIVE rl_after_receive\n#define MsgSend(...) rl_send(__VA_ARGS__, __LINE__)\n#define MsgSendPulse(...) rl_pulse(__VA_ARGS__, __LINE__)\n","probe":"/* ReplyLab diagnostic probe for QNX 8.0.\n * In one C translation unit: #define REPLYLAB_IMPLEMENTATION\n * In every monitored C unit: include this file after the system headers.\n * Call replylab_begin() before starting work and replylab_end() after joins.\n * For lab tests only. Synchronous tracing perturbs timing. */\n#ifndef REPLYLAB_PROBE_H\n#define REPLYLAB_PROBE_H\n#include \u003csys/neutrino.h>\n#include \u003ctime.h>\n#include \u003cstdint.h>\n#include \u003cerrno.h>\n#include \u003cpthread.h>\n#include \u003cstdio.h>\n#include \u003cunistd.h>\n\nvoid replylab_begin(void);\nvoid replylab_end(void);\nrcvid_t rlp_take(int, void *, size_t, struct _msg_info *, const char *, int);\nint rlp_send_reply(rcvid_t, long, const void *, size_t, const char *, int);\nint rlp_send_error(rcvid_t, int, const char *, int);\n\n#ifdef REPLYLAB_IMPLEMENTATION\nstatic unsigned long long rlp_seq;\n\n/* stderr's stream lock orders completion records with later ID reuse.\n * Never hold the lock across MsgReceive. No client data is read or logged. */\nstatic void rlp_log(const char *op, long long value, const char *file, int line) {\n    struct timespec ts = {0, 0};\n    const char *base = file;\n    for (const char *c = file; *c; ++c)\n        if (*c == '/' || *c == '\\\\') base = c + 1;\n    (void)clock_gettime(CLOCK_MONOTONIC, &ts);\n    fprintf(stderr, \"RLP1 %llu %ld %llu %llu %s %lld %d %s\\n\",\n            ++rlp_seq, (long)getpid(), (unsigned long long)(uintptr_t)pthread_self(),\n            (unsigned long long)ts.tv_sec * 1000000000ULL + (unsigned long long)ts.tv_nsec,\n            op, value, line, base);\n}\nvoid replylab_begin(void) {\n    int e = errno;\n    flockfile(stderr);\n    rlp_seq = 0;\n    rlp_log(\"BEGIN\", 0, \"-\", 0);\n    funlockfile(stderr);\n    errno = e;\n}\nvoid replylab_end(void) {\n    int e = errno;\n    flockfile(stderr);\n    rlp_log(\"END\", 0, \"-\", 0);\n    funlockfile(stderr);\n    errno = e;\n}\nrcvid_t rlp_take(int ch, void *p, size_t n, struct _msg_info *info,\n                 const char *file, int line) {\n    rcvid_t id = MsgReceive(ch, p, n, info);\n    int e = errno;\n    flockfile(stderr);\n    if (id == -1) rlp_log(\"RECV_ERR\", e, file, line);\n    else rlp_log(id ? \"RECV\" : \"PULSE\", (long long)id, file, line);\n    funlockfile(stderr);\n#ifdef RLP_AFTER_RECEIVE\n    if (id != -1) RLP_AFTER_RECEIVE();\n#endif\n    errno = e;\n    return id;\n}\nint rlp_send_reply(rcvid_t id, long status, const void *p, size_t n,\n                   const char *file, int line) {\n    int old = errno;\n    flockfile(stderr);\n    errno = old;\n    int rc = MsgReply(id, status, p, n);\n    int e = errno;\n    rlp_log(rc == -1 ? \"REPLY_ERR\" : \"REPLY\", (long long)id, file, line);\n    funlockfile(stderr);\n    errno = e;\n    return rc;\n}\nint rlp_send_error(rcvid_t id, int error, const char *file, int line) {\n    int old = errno;\n    flockfile(stderr);\n    errno = old;\n    int rc = MsgError(id, error);\n    int e = errno;\n    rlp_log(rc == -1 ? \"ERROR_ERR\" : \"ERROR\", (long long)id, file, line);\n    funlockfile(stderr);\n    errno = e;\n    return rc;\n}\n#endif\n#define MsgReceive(...) rlp_take(__VA_ARGS__, __FILE__, __LINE__)\n#define MsgReply(...) rlp_send_reply(__VA_ARGS__, __FILE__, __LINE__)\n#define MsgError(...) rlp_send_error(__VA_ARGS__, __FILE__, __LINE__)\n#endif\n"};
+/* A deliberately small C front end. Every accepted statement has semantics.
+   Anything outside the fragment is an error, including unrecognised arguments. */
+(function (root, factory) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory();
+  else root.RSParser = factory();
+})(globalThis, function () {
+  'use strict';
+  const MAX_OPS = 256;
+  class InputError extends Error {
+    constructor(message, line = 1) {
+      super(message);
+      this.name = 'InputError';
+      this.line = line;
+    }
+  }
+  function lex(src) {
+    if (typeof src !== 'string' || src.length > 65536) throw new InputError('Expected at most 64 KiB of C source.');
+    const re = /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|#include[ \t]+"replylab\.h"|"(?:[a-zA-Z0-9 ._-]*)"|[A-Za-z_]\w*|\d+|==|!=|>=|<=|\+\+|[;={},()&<>+\-]|./gy;
+    const tokens = [];
+    let line = 1;
+    for (const m of src.matchAll(re)) {
+      if (!/^(?:\s|\/\/|\/\*)/.test(m[0])) tokens.push({ v: m[0], line, start: m.index, end: m.index + m[0].length });
+      line += m[0].split('\n').length - 1;
+    }
+    tokens.push({ v: '<end>', line, start: src.length, end: src.length });
+    return tokens;
+  }
+  const reserved = new Set(('auto break case char const continue default do double else enum extern float for goto if int long register return short signed sizeof static struct switch typedef union unsigned void volatile while inline restrict _Bool NULL EOK EIO EINVAL EBUSY EAGAIN ETIMEDOUT ENOSYS ECANCELED ENOENT EPERM _pulse rcvid_t TASK CHANNEL main MsgSend MsgReceive MsgReply MsgError MsgSendPulse ChannelCreate ConnectAttach ConnectDetach ChannelDestroy pthread_create pthread_join alarm printf exit fprintf stderr errno getpid').split(' '));
+  function parse(src) {
+    if (typeof src !== 'string') throw new InputError('Expected C source text.');
+    src = src.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    if (/\\\n|\?\?[\/]/.test(src)) throw new InputError('C line splicing is not supported.');
+    const tokens = lex(src);
+    const tasks = [], channels = [], globals = new Set();
+    let i = 0, depth = 0, loops = 0, scopes = [], names = new Set();
+    const peek = () => tokens[i].v;
+    function fail(msg, t = tokens[i]) { throw new InputError(msg, t.line); }
+    function take(v) {
+      const t = tokens[i];
+      if (t.v === '<end>' || (v && v !== t.v)) fail('Expected ' + (v || 'a statement') + ', found ' + t.v + '.');
+      i++;
+      return t.v;
+    }
+    function accept(v) { if (peek() !== v) return false; i++; return true; }
+    function number(max) {
+      if (!/^(?:0|[1-9]\d*)$/.test(peek()) || +peek() > max) fail('Expected a decimal integer from 0 to ' + max + '.');
+      return +take();
+    }
+    function identifier() {
+      if (!/^[a-zA-Z]\w{0,47}$/.test(peek()) || reserved.has(peek()) || /^(?:rl_|rlp_|replylab_)|^(?:__proto__|constructor|prototype)$/.test(peek())) fail('Use a plain, non-reserved C identifier here.');
+      return take();
+    }
+    function declare(type) {
+      const t = tokens[i], n = identifier();
+      if (globals.has(n) || names.has(n)) fail('Name already in use in this task: ' + n, t);
+      names.add(n);
+      scopes.at(-1).set(n, type);
+      return n;
+    }
+    function variable(type = 'rcvid') {
+      const t = tokens[i], n = identifier();
+      if (!scopes.some(s => s.get(n) === type)) fail('Expected a declared ' + type + ' variable, found ' + n + '.', t);
+      return n;
+    }
+    function channel(suffix) {
+      const c = channels.find(n => n + suffix === peek());
+      if (!c) fail('Expected a declared channel ending in ' + suffix + '.');
+      take();
+      return c;
+    }
+    function sequence(...args) { for (const v of args) take(v); }
+    function block() {
+      if (++depth > 12) fail('More than twelve nested blocks.');
+      const scope = new Map(), body = [];
+      scopes.push(scope);
+      take('{');
+      while (peek() !== '}') body.push(statement());
+      const end = tokens[i];
+      take('}');
+      scopes.pop();
+      for (const name of scope.keys()) names.delete(name);
+      depth--;
+      return { body, clear: [...scope].filter(([, t]) => t === 'rcvid').map(([n]) => n), line: end.line };
+    }
+    function receive(dest) {
+      sequence('MsgReceive', '(');
+      const ch = channel('_ch');
+      sequence(',', '&');
+      const buf = variable('struct _pulse');
+      sequence(',', 'sizeof');
+      if (accept('(')) sequence(buf, ')'); else take(buf);
+      sequence(',', 'NULL', ')');
+      return { op: 'receive', ch, dest };
+    }
+    function statement() {
+      const first = tokens[i];
+      let s;
+      if (accept('if')) {
+        take('(');
+        const v = variable(), cmp = peek();
+        if (!['==', '!=', '>', '<=', '<', '>='].includes(cmp)) fail('Compare a receive ID against zero.');
+        take(); sequence('0', ')');
+        const yes = block(), no = accept('else') ? block() : null;
+        s = { op: 'if', v, cmp, yes, no };
+      } else if (accept('for')) {
+        sequence('(', 'int');
+        const n = declare('loop index');
+        sequence('=', '0', ';', n, '<');
+        const count = number(32);
+        if (!count) fail('Use a positive trip count.');
+        take(';');
+        if (accept('++')) take(n); else sequence(n, '++');
+        take(')');
+        loops++;
+        const body = block();
+        loops--;
+        names.delete(n);
+        scopes.at(-1).delete(n);
+        s = { op: 'for', count, body };
+      } else {
+        if (accept('struct')) {
+          take('_pulse');
+          declare('struct _pulse');
+          s = { op: 'buffer' };
+        } else if (accept('continue') || accept('break')) {
+          if (!loops) fail('Loop control outside a loop.', first);
+          s = { op: first.v };
+        } else if (accept('return')) {
+          s = { op: 'return' };
+        } else if (accept('MsgSend')) {
+          take('(');
+          const ch = channel('_co');
+          take(',');
+          if (peek() === 'NULL') sequence('NULL', ',', '0');
+          else {
+            if (!/^"[a-zA-Z0-9 ._-]{0,6}"$/.test(peek())) fail('Use a short literal payload (up to six ASCII characters) or NULL, 0.');
+            const payload = take();
+            take(',');
+            number(payload.length - 1);
+          }
+          sequence(',', 'NULL', ',', '0', ')');
+          s = { op: 'send', ch };
+        } else if (accept('MsgSendPulse')) {
+          take('(');
+          const ch = channel('_co');
+          sequence(',', '-', '1', ',', '_PULSE_CODE_MINAVAIL', ',');
+          const value = number(2147483647);
+          take(')');
+          s = { op: 'pulse', ch, value };
+        } else if (accept('MsgReply')) {
+          take('(');
+          const v = variable();
+          take(',');
+          if (!accept('EOK')) take('0');
+          sequence(',', 'NULL', ',', '0', ')');
+          s = { op: 'reply', v };
+        } else if (accept('MsgError')) {
+          take('(');
+          const v = variable();
+          take(',');
+          if (!/^(?:EIO|EINVAL|EAGAIN|EBUSY|ETIMEDOUT|ENOSYS|ECANCELED|ENOENT|EPERM)$/.test(peek())) fail('Expected a supported POSIX error constant.');
+          const error = take();
+          take(')');
+          s = { op: 'error', v, error };
+        } else if (peek() === 'rcvid_t' || names.has(peek())) {
+          const decl = accept('rcvid_t');
+          const dest = decl ? declare('rcvid') : variable();
+          take('=');
+          if (peek() === 'MsgReceive') s = receive(dest);
+          else {
+            const from = accept('0') ? null : variable();
+            if (decl && from === dest) fail('A receive ID cannot initialize itself.', first);
+            s = { op: 'assign', dest, from, decl };
+          }
+        } else fail('Unsupported statement "' + peek() + '". Extract a bounded IPC slice using the examples.');
+        take(';');
+      }
+      return Object.assign(s, { line: first.line, start: first.start, end: tokens[i - 1].end });
+    }
+    if (!/^#include[ \t]+"replylab\.h"$/.test(peek())) fail('Start with #include "replylab.h".');
+    const header = { start:tokens[i].start, end:tokens[i].end };
+    if (tokens[i+1]?.line===tokens[i].line && tokens[i+1].v!=='<end>') fail('Keep #include on its own line.');
+    take();
+    while (accept('CHANNEL')) {
+      take('(');
+      const n = identifier();
+      sequence(')', ';');
+      if (channels.includes(n) || channels.length === 8) fail('Declare one to eight distinct channels.');
+      channels.push(n);
+      globals.add(n + '_ch'); globals.add(n + '_co');
+    }
+    if (!channels.length) fail('Declare at least one CHANNEL before the tasks.');
+    while (peek() !== '<end>') {
+      sequence('TASK', '(');
+      const name = identifier();
+      if (globals.has(name) || tasks.length === 8) fail('Declare up to eight distinct tasks.');
+      globals.add(name);
+      take(')');
+      const ast = block();
+      const code = compile(ast);
+      tasks.push({ name, code, ast });
+    }
+    if (!tasks.length) fail('Declare one or more TASK blocks.');
+    return { src, channels, tasks, header };
+  }
+
+  // Unroll finite loops. On every control transfer, drop exactly the locals
+  // whose scope is left, including those in a branch containing a continue.
+  function compile(ast) {
+    const code = [];
+    let budget = 1024;
+    function emit(s) {
+      if (code.length >= MAX_OPS) throw new InputError('Task exceeds 256 instructions after unrolling.', s.line);
+      code.push(s);
+      return code.length - 1;
+    }
+    function close(names, line) { if (names.length) emit({ op: 'scope', vars: names, line }); }
+    function lower(b, context = null, active = []) {
+      if (--budget < 0) throw new InputError('Too many expanded blocks.', b.line);
+      const vars = active.concat(b.clear);
+      for (const s of b.body) {
+        if (s.op === 'buffer') continue;
+        if (s.op === 'if') {
+          const branch = emit({ op: 'branch', cmp: s.cmp, v: s.v, line: s.line });
+          lower(s.yes, context, vars);
+          const skip = s.no && emit({ op: 'jump', line: s.line });
+          code[branch].target = code.length;
+          if (s.no) { lower(s.no, context, vars); code[skip].target = code.length; }
+        } else if (s.op === 'for') {
+          const breaks = [];
+          for (let j = 0; j < s.count; j++) {
+            const next = [];
+            lower(s.body, { next, breaks, base: vars.length }, vars);
+            for (const pos of next) code[pos].target = code.length;
+          }
+          for (const pos of breaks) code[pos].target = code.length;
+        } else if (s.op === 'continue' || s.op === 'break') {
+          close(vars.slice(context.base), s.line);
+          const list = s.op === 'continue' ? context.next : context.breaks;
+          list.push(emit({ op: 'jump', line: s.line }));
+        } else if (s.op === 'return') {
+          close(vars, s.line);
+          emit({ op: 'stop', line: s.line });
+        } else emit(s);
+      }
+      close(b.clear, b.line);
+    }
+    lower(ast);
+    emit({ op: 'stop', line: ast.line });
+    return code;
+  }
+
+  return { parse, InputError };
+});
+
+/* Finite QNX IPC model. One edge = one thread entering a kernel call.
+   All local operations up to the next call are deterministic and private. */
+(function (root, factory) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./parser'));
+  else root.ReplyLab = factory(root.RSParser);
+})(globalThis, function (parser) {
+  'use strict';
+  const rules = {
+    RL01: 'Lost reply',
+    RL02: 'Reply to zero',
+    RL03: 'Stale reply',
+    RL04: 'Blocked protocol',
+    RL05: 'Unconsumed pulse'
+  };
+  const api = { send: 'MsgSend', pulse: 'MsgSendPulse', receive: 'MsgReceive', reply: 'MsgReply', error: 'MsgError' };
+  const condition = {
+    '==': x => x === 0, '!=': x => x !== 0, '>': x => x > 0,
+    '<': x => x < 0, '<=': x => x <= 0, '>=': x => x >= 0
+  };
+  const source = token => Math.floor((token - 1) / 256);
+  const current = (p, s, a) => p.tasks[a].code[s.t[a].pc];
+  const name = (p, a) => p.tasks[a].name;
+  const initial = p => ({
+    t: p.tasks.map(() => ({ pc: 0, mode: 'ready', vars: {}, owner: -1 })),
+    queues: p.channels.map(() => []),
+    wait: p.channels.map(() => [])
+  });
+  function copy(s) {
+    return {
+      t: s.t.map(t => ({ ...t, vars: { ...t.vars } })),
+      queues: s.queues.map(q => q.slice()), wait: s.wait.map(q => q.slice())
+    };
+  }
+  function issue(id, actor, line, message, extra) {
+    return { id, title: rules[id], actor, line, message, ...extra };
+  }
+  // Each unrolled send site gets an independent obligation even if the kernel
+  // reuses the same numeric receive ID during a later transaction.
+  function live(s, token) {
+    const n = source(token), t = s.t[n];
+    return t && t.mode === 'reply' && n * 256 + t.pc + 1 === token;
+  }
+  function assign(p, s, a, v, value, op, event) {
+    const t = s.t[a], old = t.vars[v];
+    if (value === undefined) delete t.vars[v];
+    else t.vars[v] = value;
+    if (!old || !live(s, old) || Object.values(t.vars).includes(old)) return null;
+    const client = source(old);
+    const action = value === undefined ? ' leaves scope' : ' is overwritten';
+    return issue('RL01', a, op.line, v + action + ' in ' + name(p, a) +
+      '. The last ID for ' + name(p, client) + ' is gone. Its MsgSend stays REPLY-blocked.',
+      { client, token: old, variable: v, cause: op.op, sendLine: current(p, s, client).line, trigger: event.line });
+  }
+  function locals(p, s, a, event) {
+    const t = s.t[a];
+    while (t.mode === 'ready') {
+      const o = current(p, s, a);
+      if (api[o.op]) break;
+      if (o.op === 'stop') { t.mode = 'done'; break; }
+      t.pc++;
+      if (o.op === 'jump') t.pc = o.target;
+      if (o.op === 'branch') {
+        const taken = condition[o.cmp](t.vars[o.v]);
+        event.local.push({ actor: a, line: o.line, test: o.v + ' ' + o.cmp + ' 0', taken });
+        if (!taken) t.pc = o.target;
+      }
+      if (o.op === 'assign') {
+        const val = o.from ? t.vars[o.from] : 0;
+        event.local.push({ actor: a, line: o.line, variable: o.dest, value: val });
+        const fault = assign(p, s, a, o.dest, val, o, event);
+        if (fault) return fault;
+      }
+      if (o.op === 'scope') {
+        for (const v of o.vars) {
+          const fault = assign(p, s, a, v, undefined, o, event);
+          if (fault) return fault;
+        }
+      }
+    }
+    return null;
+  }
+  function start(p) {
+    const s = initial(p);
+    p.tasks.forEach((_, a) => locals(p, s, a, { local: [] }));
+    return s;
+  }
+  function deliver(p, s, receiver, item, event) {
+    const r = s.t[receiver], op = current(p, s, receiver);
+    const { sender, token } = item;
+    event.delivery = { sender, receiver, token, line: op.line, variable: op.dest, ch: op.ch };
+    if (token) {
+      const client = s.t[sender];
+      client.mode = 'reply';
+      client.owner = receiver;
+    }
+    r.mode = 'ready';
+    r.pc++;
+    const fault = assign(p, s, receiver, op.dest, token, op, event);
+    return fault || locals(p, s, receiver, event);
+  }
+  function step(p, state, a) {
+    if (state.t[a]?.mode !== 'ready') throw new Error('Invalid schedule. Task ' + a + ' is not ready.');
+    const s = copy(state), t = s.t[a], o = current(p, s, a);
+    const ch = p.channels.indexOf(o.ch);
+    const event = { actor: a, op: o.op, line: o.line, api: api[o.op], local: [] };
+    let fault = null;
+    if (o.ch) event.ch = o.ch;
+    if (o.op === 'send' || o.op === 'pulse') {
+      const token = o.op === 'send' ? a * 256 + t.pc + 1 : 0;
+      const item = { sender: a, token, line: o.line };
+      event.token = token;
+      if (token) t.mode = 'send';
+      else { event.value = o.value; t.pc++; }
+      if (s.wait[ch].length) fault = deliver(p, s, s.wait[ch].shift(), item, event);
+      else s.queues[ch].push(item);
+    } else if (o.op === 'receive') {
+      if (s.queues[ch].length) fault = deliver(p, s, a, s.queues[ch].shift(), event);
+      else { t.mode = 'receive'; s.wait[ch].push(a); }
+    } else {
+      const token = t.vars[o.v];
+      event.token = token;
+      event.variable = o.v;
+      if (o.error) event.error = o.error;
+      if (token === 0) {
+        fault = issue('RL02', a, o.line, api[o.op] + ' uses ' + o.v +
+          ' = 0. A pulse creates no reply obligation.', { variable: o.v });
+      } else if (!live(s, token)) {
+        fault = issue('RL03', a, o.line, o.v + ' refers to an already settled request from ' +
+          name(p, source(token)) + '. Each receive permits just one reply or error.', { variable: o.v, token, client: source(token) });
+      } else {
+        const n = source(token), client = s.t[n];
+        event.client = n;
+        event.ch = current(p, s, n).ch;
+        client.mode = 'ready';
+        client.owner = -1;
+        client.pc++;
+        t.pc++;
+        fault = locals(p, s, n, event);
+      }
+    }
+    if (!fault && o.op !== 'receive') fault = locals(p, s, a, event);
+    return { state: s, event, fault };
+  }
+  function terminal(p, s) {
+    if (s.t.some(t => t.mode === 'ready')) return null;
+    const blocked = [];
+    for (const [i, t] of s.t.entries()) {
+      if (t.mode === 'done') continue;
+      const op = current(p, s, i);
+      const why = t.mode === 'reply' ? 'awaits a reply held by ' + name(p, t.owner) :
+        (t.mode === 'send' ? 'awaits a receiver on ' : 'awaits input on ') + op.ch;
+      blocked.push({ actor: i, line: op.line, mode: t.mode, why, channel: op.ch, owner: t.owner });
+    }
+    if (blocked.length) {
+      const first = blocked.find(b => b.mode === 'send') || blocked[0];
+      return issue('RL04', first.actor, first.line, 'No task can run. ' +
+        blocked.map(b => name(p, b.actor) + ' ' + b.why).join('. ') + '.', { blocked });
+    }
+    for (const [ch, queue] of s.queues.entries()) {
+      if (queue.length) return issue('RL05', queue[0].sender, queue[0].line,
+        'Every task returned with a pulse still queued on ' + p.channels[ch] + '.');
+    }
+    return { id: 'ok' };
+  }
+  // Use exact keys. We do not trade correctness for a small hash. Local keys
+  // have deterministic declaration order inside each unrolled instruction.
+  function key(s) {
+    // A queue entry's call site and sender determine its entire payload
+    // in this model. Preserve pulse source lines for stranded-pulse reports.
+    return JSON.stringify([
+      s.t.map(t=>[t.pc,t.mode,t.owner,t.vars]),
+      s.queues.map(q=>q.map(m=>m.token || -(m.line * 8 + m.sender))),
+      s.wait
+    ]);
+  }
+  function bound(n) {
+    if (n === undefined) return 40000;
+    if (!Number.isInteger(n) || n < 1 || n > 250000) throw new Error('State limit must be an integer in [1, 250000].');
+    return n;
+  }
+  function replay(program, schedule) {
+    const p = typeof program === 'string' ? parser.parse(program) : program;
+    let s = start(p), end = terminal(p, s);
+    const trace = [{ state: s, event: null }];
+    for (const actor of schedule) {
+      if (end) throw new Error('Schedule continues after a terminal outcome.');
+      if (!Number.isInteger(actor)) throw new Error('Expected a numeric task index.');
+      const next = step(p, s, actor);
+      s = next.state;
+      trace.push({ event: next.event, state: s });
+      end = next.fault || terminal(p, s);
+    }
+    return { trace, outcome: end };
+  }
+  function explore(program, options = {}) {
+    const p = typeof program === 'string' ? parser.parse(program) : program;
+    const limit = bound(options.limit);
+    const seen = new Map(), nodes = [], ends = new Map();
+    let edges = 0, cut = false;
+    function add(s, parent, actor, fault) {
+      const end = fault || terminal(p, s);
+      const k = (end && end.id !== 'ok' ? JSON.stringify(end) : '') + key(s);
+      if (seen.has(k)) return seen.get(k);
+      if (nodes.length === limit) { cut = true; return -1; }
+      const id = nodes.length;
+      seen.set(k, id);
+      const node = { s, parent, actor, next: [], in: 0, ways: 0n, end };
+      nodes.push(node);
+      if (end) {
+        const k = [end.id, end.actor, end.line, end.client].join('/');
+        if (!ends.has(k)) ends.set(k, { ...end, node: id, count: 0n });
+        node.bucket = ends.get(k);
+      }
+      return id;
+    }
+    add(start(p), -1, -1, null);
+    graph: for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (n.end) { n.s = null; continue; }
+      for (let a = 0; a < n.s.t.length; a++) {
+        if (n.s.t[a].mode !== 'ready') continue;
+        const { state, fault } = step(p, n.s, a);
+        const dest = add(state, i, a, fault);
+        if (cut) break graph;
+        n.next.push(dest);
+        nodes[dest].in++;
+        edges++;
+      }
+      n.s = null;
+    }
+    // Path multiplicities are exact, even when branches rejoin at different
+    // depths. Breadth-first order alone would undercount those cases.
+    const ready = [0];
+    nodes[0].ways = 1n;
+    let passed = 0n, failed = 0n;
+    for (let j = 0; j < ready.length; j++) {
+      const n = nodes[ready[j]];
+      if (n.end) {
+        n.bucket.count += n.ways;
+        if (n.end.id === 'ok') passed += n.ways; else failed += n.ways;
+      }
+      for (const id of n.next) {
+        const d = nodes[id];
+        d.ways += n.ways;
+        if (--d.in === 0) ready.push(id);
+      }
+    }
+    if (ready.length !== nodes.length) throw new Error('Unexpected cycle in the bounded program.');
+    function witness({ node, count, ...issue }) {
+      const path = [];
+      for (let i = node; i > 0; i = nodes[i].parent) path.push(nodes[i].actor);
+      return { ...issue, count: String(count), schedule: path.reverse() };
+    }
+    const cases = [...ends.values()].map(witness);
+    const findings = cases.filter(e => e.id !== 'ok');
+    const success = cases.find(e => e.id === 'ok') || null;
+    const result = {
+      status: failed ? 'fail' : cut ? 'unknown' : 'pass',
+      complete: !cut, limit, states: nodes.length, edges,
+      passed: String(passed), failed: String(failed), schedules: String(passed + failed),
+      findings, success
+    };
+    if (options.graph) result.graph = nodes.map(n => ({ next: n.next, end: n.end?.id || null }));
+    return result;
+  }
+  return { ...parser, rules, api, start, current, source, step, terminal, replay, explore };
+});
+
+/* Contrast neighbouring schedules. Synthesize a local edit only if the
+   patched graph closes and it preserves a fixed per-task IPC workload. */
+(function (root, factory) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./checker'));
+  else root.RSRepair = factory(root.ReplyLab);
+})(globalThis, function (C) {
+  'use strict';
+  const isFault = x => x && x.id !== 'ok';
+  function contrast(p, result, attempts = 800) {
+    if (!result.success || !result.findings.length) return null;
+    const wanted = result.findings[0].id;
+    let trials = 0;
+    function trySwap(ok) {
+      const base = C.replay(p, ok);
+      for (let i = 0; i + 1 < ok.length && trials < attempts; i++) {
+        const a = ok[i], b = ok[i + 1];
+        if (a === b || base.trace[i].state.t[b].mode !== 'ready') continue;
+        trials++;
+        const swapped = ok.slice();
+        [swapped[i], swapped[i + 1]] = [b, a];
+        let state = base.trace[i].state;
+        for (let j = i; j < swapped.length; j++) {
+          if (state.t[swapped[j]].mode !== 'ready') break;
+          const next = C.step(p, state, swapped[j]);
+          state = next.state;
+          const end = next.fault || C.terminal(p, state);
+          if (end) {
+            if (j > i && end.id === wanted) {
+              return { index: i, ok, bad: swapped.slice(0, j + 1), fault: end };
+            }
+            break;
+          }
+        }
+      }
+      return null;
+    }
+    // Bounded search for a human-readable pair, independent of the verdict.
+    const hit = trySwap(result.success.schedule);
+    if (hit) return hit;
+    let visits = 0;
+    function walk(s, path) {
+      if (++visits > 2500 || trials >= attempts || path.length > 200) return null;
+      const end = C.terminal(p, s);
+      if (end) return end.id === 'ok' ? trySwap(path) : null;
+      for (let a = 0; a < s.t.length; a++) {
+        if (s.t[a].mode !== 'ready') continue;
+        const n = C.step(p, s, a);
+        if (n.fault) continue;
+        const h = walk(n.state, path.concat(a));
+        if (h) return h;
+      }
+      return null;
+    }
+    return walk(C.start(p), []);
+  }
+
+  // A fixed workload must be the same on *both* arms of every branch.
+  // Do not suggest edits if a data-dependent branch changes requests, pulses
+  // or receive slots. Exact call text also protects payloads and destinations.
+  function workload(p) {
+    const rows = [];
+    for (const task of p.tasks) {
+      const suffix = [];
+      for (let pc = task.code.length - 1; pc >= 0; pc--) {
+        const o = task.code[pc];
+        let rest = suffix[pc + 1];
+        if (o.op === 'stop') rest = [];
+        if (o.op === 'jump') rest = suffix[o.target];
+        if (o.op === 'branch' && JSON.stringify(rest) !== JSON.stringify(suffix[o.target])) rest = null;
+        if (rest && ['send', 'pulse', 'receive'].includes(o.op)) rest = [p.src.slice(o.start, o.end), ...rest];
+        suffix[pc] = rest;
+      }
+      if (!suffix[0]) return null;
+      rows.push({ name: task.name, calls: suffix[0] });
+    }
+    return rows;
+  }
+
+  // Every accepting schedule of the original must still run, with the same
+  // sends, delivery order, client identities and response statuses. Only
+  // local variable changes are invisible. This is directional refinement.
+  function preserve(p, q, limit) {
+    const w = workload(p);
+    if (!w || JSON.stringify(w) !== JSON.stringify(workload(q))) return null;
+    const seen = new Set(), todo = [[C.start(p), C.start(q)]];
+    const signature = event => {
+      const d = event.delivery;
+      return JSON.stringify([event.op, event.ch, event.client, event.error, d?.sender, d?.receiver, d?.token === 0]);
+    };
+    while (todo.length) {
+      const [old, patched] = todo.pop();
+      const key = JSON.stringify([old, patched]);
+      if (seen.has(key)) continue;
+      if (seen.size >= limit) return null;
+      seen.add(key);
+      const end = C.terminal(p, old);
+      if (isFault(end)) continue;
+      if (end?.id === 'ok') {
+        if (!patched || C.terminal(q, patched)?.id !== 'ok') return null;
+        continue;
+      }
+      for (const [a, t] of old.t.entries()) {
+        if (t.mode !== 'ready') continue;
+        const original = C.step(p, old, a);
+        if (original.fault) continue;
+        let next = null;
+        if (patched?.t[a].mode === 'ready') {
+          const modified = C.step(q, patched, a);
+          if (!modified.fault && signature(original.event) === signature(modified.event)) next = modified.state;
+        }
+        todo.push([original.state, next]);
+      }
+    }
+    return { calls: w.reduce((n, t) => n + t.calls.length, 0), pairs: seen.size };
+  }
+  function edits(p, issue) {
+    const list = [], src = p.src;
+    function visit(block) {
+      for (const [i, o] of block.body.entries()) {
+        if (o.op === 'if') { visit(o.yes); if (o.no) visit(o.no); }
+        if (o.op === 'for') visit(o.body);
+        if (o.line !== issue.line) continue;
+        const old = src.slice(o.start, o.end);
+        const indent = src.slice(src.lastIndexOf('\n', o.start) + 1, o.start).match(/^\s*/)[0];
+        function add(title, why, replacement, end = o.end) {
+          const before = src.slice(0, o.start), after = src.slice(end);
+          const code = !replacement && before.endsWith('\n' + indent) && /^[ \t]*\n/.test(after)
+            ? before.slice(0, before.length - indent.length) + after.replace(/^[ \t]*\n/, '')
+            : before + replacement + after;
+          list.push({ title, why, line: o.line, before: src.slice(o.start, end), after: replacement, code });
+        }
+        if (issue.id === 'RL01' && o.op === 'assign' && !o.from && !o.decl && o.dest === issue.variable) {
+          add('Keep ' + o.dest + ' alive', 'Remove the reset so the next settlement can still use the saved receive ID.', '');
+        }
+        if (issue.id === 'RL02' && ['reply', 'error'].includes(o.op)) {
+          add('Guard the reply', 'Only positive receive IDs represent synchronous messages.',
+            'if (' + o.v + ' > 0) {\n' + indent + '    ' + old + '\n' + indent + '}');
+        }
+        if (issue.id === 'RL03' && ['reply', 'error'].includes(o.op)) {
+          add('Remove the second settlement', 'The first reply or error already released the client.', '');
+        }
+        if (issue.id === 'RL04' && o.op === 'send') {
+          const next = block.body[i + 1];
+          if (next && ['reply', 'error'].includes(next.op) && !src.slice(o.end, next.start).trim()) {
+            add('Release the caller first', 'Move the settlement ahead of the nested send. Review whether an early response fits your service contract.',
+              src.slice(next.start, next.end) + src.slice(o.end, next.start) + old, next.end);
+          }
+        }
+      }
+    }
+    visit(p.tasks[issue.actor].ast);
+    return list;
+  }
+  function repair(p, report) {
+    if (!report.complete || !report.findings.length || !workload(p)) return null;
+    const tried = new Set();
+    for (const issue of report.findings) {
+      for (const edit of edits(p, issue)) {
+        if (tried.has(edit.code)) continue;
+        if (tried.size >= 6) return null;
+        tried.add(edit.code);
+        const q = C.parse(edit.code);
+        const check = C.explore(q, { limit: report.limit });
+        if (check.status !== 'pass') continue;
+        const evidence = preserve(p, q, report.limit);
+        if (evidence) return { ...edit, check, evidence: { ...evidence, retained: report.passed } };
+      }
+    }
+    return null;
+  }
+  function analyze(src, options) {
+    const p = C.parse(src), result = C.explore(p, options);
+    return { p, result, twin: contrast(p, result), fix: repair(p, result), orders: orders(p) };
+  }
+  // A single receive-only service and one-shot producers admit a useful
+  // projection. Queue all inputs in each possible order before dispatching
+  // the service. These are concrete traces, not counts of scheduler paths.
+  function orders(p) {
+    if (p.channels.length !== 1 || p.tasks.length < 3 || p.tasks.length > 7) return null;
+    const start = C.start(p), producers = [];
+    let service = null;
+    for (const [a,t] of p.tasks.entries()) {
+      const calls = t.code.filter(o => C.api[o.op]);
+      if (calls.some(o => o.op === 'receive')) {
+        if (service !== null || calls.some(o => ['send','pulse'].includes(o.op))) return null;
+        service = a;
+      } else if (calls.length === 1 && ['send','pulse'].includes(calls[0].op) && start.t[a].mode === 'ready') {
+        producers.push(a);
+      } else return null;
+    }
+    if (service === null) return null;
+    const rows = [];
+    function visit(s, list, remaining) {
+      if (remaining.length) {
+        for (const x of remaining) visit(C.step(p,s,x).state, list.concat(x), remaining.filter(n => n !== x));
+        return;
+      }
+      const schedule = list.slice();
+      let end = C.terminal(p,s);
+      while (!end) {
+        const next = C.step(p,s,service);
+        schedule.push(service);
+        s = next.state;
+        end = next.fault || C.terminal(p,s);
+      }
+      rows.push({ order: list, schedule, id: end.id });
+    }
+    visit(start, [], producers);
+    const bad = rows.filter(r => r.id !== 'ok');
+    let condition = '';
+    if (bad.length && bad.length < rows.length) {
+      for (const actor of producers) {
+        const pos = bad[0].order.indexOf(actor);
+        const exact = rows.every(row => (row.id !== 'ok') === (row.order[pos] === actor));
+        if (exact) {
+          const ordinal = ['first','second','third','fourth','fifth','sixth'][pos];
+          condition = 'Failure occurs exactly when ' + p.tasks[actor].name + ' arrives ' + ordinal + '.';
+          break;
+        }
+      }
+    }
+    return { rows, failures: bad.length, condition };
+  }
+  return { contrast, workload, preserve, repair, analyze, orders };
+});
+
+(function (root, factory) {
+  if (typeof module !== 'undefined' && module.exports) {
+    const read = f => require('node:fs').readFileSync(require('node:path').join(__dirname, '../native', f), 'utf8');
+    module.exports = factory(require('./checker'), read('replylab.h'), read('capture.h'), read('replylab_probe.h'));
+  } else root.RSTarget = factory(root.ReplyLab, root.RSNative.header, root.RSNative.capture, root.RSNative.probe);
+})(globalThis, function (C, header, capture, probe) {
+  'use strict';
+  function deliveryOrder(p, schedule) {
+    if (!schedule || p.channels.length !== 1) return [];
+    const readers = p.tasks.filter(t => t.code.some(o => o.op === 'receive'));
+    if (readers.length !== 1 || readers[0].code.some(o => ['send', 'pulse'].includes(o.op))) return [];
+    return C.replay(p, schedule).trace.flatMap(f => f.event?.delivery ? [f.event.delivery.sender] : []);
+  }
+  function emit(p, schedule, forceOrder) {
+    const order = forceOrder || deliveryOrder(p, schedule);
+    const text = p.src.slice(0,p.header.start) + p.src.slice(p.header.end);
+    const setup = p.channels.map((n, i) => '    ' + n + '_co = ' + n + '_ch = ' + i + ';');
+    const run = p.channels.map(n => '    rl_open(&' + n + '_ch, &' + n + '_co);');
+    const close = p.channels.map(n => '    ConnectDetach(' + n + '_co);\n    ChannelDestroy(' + n + '_ch);');
+    return [
+      '/* ReplyLab | QNX SDP 8.0 | qcc -Vgcc_ntox86_64 -std=gnu11 -o litmus litmus.c',
+      ' * ' + (order.length ? 'Producer admission order: ' + order.map(i => p.tasks[i].name).join(' -> ') : 'Free-running test. No forced delivery order.'),
+      ' * A 5 s watchdog bounds the experiment, not the kernel scheduling latency. */',
+      header.trim(),
+      '#ifndef RL_HOST',
+      'static const int rl_count = ' + order.length + ';',
+      'static const int rl_order[] = {' + (order.length ? order.join(', ') : '-1') + '};',
+      capture.trim(),
+      probe.trim(),
+      '#endif',
+      '#line 1 "slice.c"',
+      text,
+      '#line 1 "driver.c"',
+      'static void (*rl_tasks[])(void) = {' + p.tasks.map(t => 'rl_body_' + t.name).join(', ') + '};',
+      'enum { RL_NTASKS = ' + p.tasks.length + ' };',
+      '#ifdef RL_HOST',
+      'int main(void) {',
+      ...setup,
+      '    return rl_oracle(rl_tasks, RL_NTASKS);',
+      '}',
+      '#else',
+      'static void rl_timeout(int sig) {',
+      '    (void)sig;',
+      '    static const char msg[] = "RL watchdog expired\\n";',
+      '    ssize_t written = write(2, msg, sizeof(msg) - 1);',
+      '    (void)written;',
+      '    _exit(124);',
+      '}',
+      'static void rl_open(int *ch, int *co) {',
+      '    *ch = ChannelCreate(_NTO_CHF_PRIVATE | _NTO_CHF_FIXED_PRIORITY);',
+      '    if (*ch == -1) { perror("ChannelCreate"); exit(2); }',
+      '    *co = ConnectAttach(0, 0, *ch, _NTO_SIDE_CHANNEL, 0);',
+      '    if (*co == -1) { perror("ConnectAttach"); exit(2); }',
+      '}',
+      'static void *rl_task(void *arg) {',
+      '    rl_id = *(int *)arg;',
+      '    rl_tasks[rl_id]();',
+      '    rl_note("done", 0, 0);',
+      '    return NULL;',
+      '}',
+      'int main(void) {',
+      '    int ids[RL_NTASKS];',
+      '    pthread_t th[RL_NTASKS];',
+      ...run,
+      '    if (signal(SIGALRM, rl_timeout) == SIG_ERR) return 2;',
+      '    replylab_begin();',
+      '    alarm(5);',
+      '    for (int i = 0; i < RL_NTASKS; ++i) {',
+      '        ids[i] = i;',
+      '        if (pthread_create(&th[i], NULL, rl_task, ids + i)) return 2;',
+      '    }',
+      '    for (int i = 0; i < RL_NTASKS; ++i) if (pthread_join(th[i], NULL)) return 2;',
+      '    alarm(0);',
+      '    replylab_end();',
+      ...close,
+      '    return 0;',
+      '}',
+      '#endif', ''
+    ].join('\n');
+  }
+  return { emit, deliveryOrder };
+});
+
+/* Check only what is observable in one capture. Never turn a truncated
+   trace into a proof of a permanent hang or of successful execution. */
+(function (root,factory) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory();
+  else root.RSAudit = factory();
+})(globalThis, function () {
+  'use strict';
+  function audit(text) {
+    if (text.length > 16*1024*1024) throw new Error('Split the capture into sessions under 16 MiB.');
+    const live = new Map(), rows = [], problems = [];
+    const seenKinds = new Set(['BEGIN','END','RECV','PULSE','REPLY','ERROR','RECV_ERR','REPLY_ERR','ERROR_ERR']);
+    let first, last, pid, ns, pulses=0, received=0, settled=0, errors=0, previous=0;
+    function warn(line, reason) { problems.push({line, reason}); }
+    const lines = text.replace(/^\uFEFF/,'').split(/\r?\n/);
+    for (const [i,line] of lines.entries()) {
+      if (!line.startsWith('RLP1')) continue;
+      const match = /^RLP1 (\d{1,10}) (\d{1,20}) (\d{1,20}) (\d{1,20}) ([A-Z_]+) (-?\d{1,20}) (\d{1,10}) (.{1,1024})$/.exec(line);
+      if (!match || !seenKinds.has(match[5])) { warn(i+1,'Malformed event'); continue; }
+      const [,seq,process,thread,time,op,raw,location,file] = match;
+      const id = String(BigInt(raw));
+      const event = { sequence:+seq, thread, ns:time, op, id, file, line:+location, logLine:i+1 };
+      if (pid === undefined) pid=process;
+      if (pid !== process || (first && op==='BEGIN') || last?.op==='END') throw new Error('Select a single process and one BEGIN/END session.');
+      if (+seq!==previous+1) warn(i+1,'Gap or duplicate in sequence numbers');
+      if (ns !== undefined && BigInt(time)<ns) warn(i+1,'Clock moved backwards');
+      ns=BigInt(time);
+      previous=+seq;
+      first=first || event;
+      last=event;
+      if (op==='BEGIN'||op==='END') {
+        if(id!=='0') warn(i+1,'Invalid boundary event');
+        continue;
+      }
+      if (op==='PULSE') {
+        if (id!=='0') warn(i+1,'Nonzero pulse ID');
+        pulses++;
+        rows.push({ receive:event, status:'pulse' });
+      } else if (op==='RECV') {
+        if (BigInt(id)<=0n) {warn(i+1,'Invalid receive ID');continue;}
+        if (live.has(id)) {
+          warn(i+1,'ID reused before recorded settlement');
+          live.get(id).status='uncertain';
+        }
+        const row={receive:event,status:'open'};
+        rows.push(row);live.set(id,row);received++;
+      } else if (op.endsWith('_ERR')) {
+        errors++;
+        rows.push({receive:event,status:'call error'});
+      } else {
+        const row=live.get(id);
+        if (!row) {
+          warn(i+1,'Settlement without a matching receive');
+          rows.push({receive:event,status:'unmatched'});
+        } else {
+          row.settle=event;
+          row.status=op==='ERROR'?'error':'reply';
+          row.elapsedNs=String(BigInt(event.ns)-BigInt(row.receive.ns));
+          settled++;
+          live.delete(id);
+        }
+      }
+    }
+    if (!first) throw new Error('No ReplyLab RLP1 records found.');
+    const bounded = first.op==='BEGIN' && last.op==='END';
+    const complete = bounded && !problems.length;
+    const status = !complete ? 'unknown' : errors || live.size ? 'review' : 'balanced';
+    return {status, complete, bounded, pid, received, settled, pulses, errors, open:live.size, problems, rows};
+  }
+  return { audit };
+});
+
+/* Draw actual schedule frames. Vertical bars show how long a task stays
+   blocked, horizontal arrows are deliveries and settlements. */
+(function () {
+  const palette = {
+    ready:'#9fb5af', done:'#b8fa95', receive:'#bfaef4', send:'#83d9ca',
+    reply:'#82b9ff', pulse:'#ffce7a', fault:'#ff8677', ink:'#122120'
+  };
+  const esc = x => String(x).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[s]);
+  const clip = (s,n) => s.length > n ? s.slice(0,n - 1) + '…' : s;
+  const el = (tag, attrs, inner = '') => '<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+esc(v)+'"').join(' ')+'>'+inner+'</'+tag+'>';
+  const txt = (x,y,s,fill,size = 13,weight = 500,anchor='middle') =>
+    el('text',{x,y,fill,'font-size':size,'text-anchor':anchor,'font-weight':weight},esc(s));
+  const line = (x1,y1,x2,y2,stroke,width=1,more={}) => el('line',{x1,y1,x2,y2,stroke,'stroke-width':width,...more});
+  const circle = (cx,cy,r,fill,stroke='none',sw=0) => el('circle',{cx,cy,r,stroke,'stroke-width':sw,fill});
+  const rect = (x,y,width,height,rx,fill,stroke='none') => el('rect',{x,y,width,height,rx,fill,stroke});
+  const path = (d,stroke,sw=2,fill='none') => el('path',{d,fill,stroke,'stroke-width':sw,'stroke-linecap':'round','stroke-linejoin':'round'});
+  function draw({ p, trace, at, outcome, host }) {
+    const actors = p.tasks.length, count = trace.length - 1;
+    const compact = host.clientWidth < 530;
+    const minWidth = compact ? 72 : 116;
+    const w = Math.max(actors * minWidth + 36, host.clientWidth);
+    const h = Math.max(246, host.clientHeight, 88 + Math.max(1, count) * (compact ? 32 : 32));
+    const gap = (w - 36) / actors;
+    const x = a => 28 + gap * (a + .5);
+    const pitch = (h - 88) / Math.max(1, count);
+    const y = n => 71 + (n - .5) * pitch;
+    const frame = trace[at];
+    const fault = outcome?.id && outcome.id !== 'ok' ? outcome : null;
+    const stop = !!fault && at === count;
+    const focus = stop ? (fault.client ?? fault.actor) : -1;
+    const font = compact ? 11 : 12.5;
+    const base = palette.ink;
+    let art = '', tracks = '', events = '', labels = '', overlay = '';
+    for (let a = 0; a < actors; a++) {
+      const state = frame.state.t[a], mode = state.mode;
+      const color = a === focus ? palette.fault : palette[mode];
+      const selected = frame.event?.actor === a || a === focus;
+      const actor = p.tasks[a].name;
+      const name = clip(actor,Math.floor((gap - 10)/(compact?7.2:8.75)));
+      const cx = x(a);
+      art += line(cx,70,cx,h-15,'#708681',1,{'stroke-dasharray':'3 6',opacity:.52});
+      labels += txt(cx,28,name,selected?'#fff':'#d9eae4',compact?13:15,600);
+      const status = mode.toUpperCase();
+      const box = status.length*6.7 + 22;
+      labels += rect(cx-box/2,38,box,21,6,color+'19') + txt(cx,52.5,status,color,11,600);
+      if (a === focus) labels += circle(cx-name.length*(compact?3.9:4.48)-10,23,3.6,color);
+      overlay += el('g',{class:'threadHead','data-actor':a,tabindex:0,role:'button','aria-label':'Inspect '+actor},
+        el('title',{},esc('Inspect '+actor+' · '+status))+
+        el('rect',{x:cx-gap*.48,y:8,width:gap*.96,height:56,rx:8,fill:'transparent'}));
+      for (let n = 1; n <= count; n++) {
+        const after = trace[n].state.t[a].mode;
+        const blocked = ['send','reply','receive'].includes(after);
+        if (!blocked) continue;
+        const c = a === focus && after === 'reply' && fault?.id === 'RL01' ? palette.fault : palette[after];
+        const from = y(n), to = n === count ? h-14 : y(n+1);
+        tracks += line(cx,from,cx,to,c,n<=at?3:2,{opacity:n<=at?.93:.12});
+      }
+    }
+    if (at > 0) art += rect(10,y(at)-Math.min(22,pitch*.45),w-20,Math.min(44,pitch*.9),8,stop?'#ff85780b':'#ffffff08');
+    if (!count) labels += txt(w/2,h*.60,'No kernel calls','#b3c4c0',15);
+    for (let n = 1; n <= count; n++) {
+      const e = trace[n].event;
+      const row = y(n);
+      const isSettle = e.op === 'reply' || e.op === 'error';
+      const d = e.delivery;
+      const isPulse = e.op === 'pulse' || d?.token === 0;
+      const c = isPulse ? palette.pulse : isSettle ? (e.op === 'error' ? palette.pulse : palette.done) : palette.send;
+      const actor = e.actor;
+      let piece = txt(17,row+4,String(n).padStart(2,'0'), n === at ? '#ffffff' : '#849b94',11);
+      const from = d?.sender ?? actor, dest = d?.receiver ?? e.client;
+      const x1 = x(from);
+      let caption = e.api;
+      if (d) caption = isPulse ? 'pulse · 0' : 'receive';
+      if (isSettle && e.op === 'error') caption = e.error;
+      if (dest !== undefined && dest !== from) {
+        const x2 = x(dest), dir = Math.sign(x2 - x1);
+        const a = x1 + dir*8, b = x2 - dir*10;
+        if (isPulse && Math.abs(a-b)>92) {
+          const baseX = a + dir*12;
+          piece += path('M '+a+' '+row+' H '+baseX+' l '+(dir*5)+' -7 '+(dir*6)+' 14 '+(dir*5)+' -7 H '+b,c,1.7);
+        } else {
+          piece += line(a,row,b,row,c,1.65,isSettle?{'stroke-dasharray':'5 4'}:{});
+        }
+        piece += path('M '+(b-dir*6)+' '+(row-5)+' L '+b+' '+row+' L '+(b-dir*6)+' '+(row+5),c,1.7);
+        const center = (a+b)/2;
+        let size = Math.min(font,(Math.abs(b-a) - 19)/(.62*caption.length));
+        if (size<10) { caption = isPulse?'0':isSettle?(e.op==='error'?'error':'reply'):'recv'; size = 11; }
+        const width = size*.61*caption.length+14;
+        piece += rect(center-width/2,row-11,width,22,6,base);
+        piece += txt(center,row+4,caption,c,size,550);
+        piece += circle(x2,row,5.5,base,c,2.4);
+      } else {
+        const cx = x(actor);
+        const left = cx > w*.62;
+        if (gap < 120) caption = e.op;
+        const len = caption.length*font*.61+16;
+        const lx = left ? cx-13-len : cx+13;
+        piece += rect(lx,row-12,len,24,6,base);
+        piece += txt(lx+len/2,row+4,caption,e.op==='receive'?palette.receive:c,font,500);
+      }
+      if (isPulse) piece += path('M '+x1+' '+(row-6)+' l 6 6 -6 6 -6 -6 z',c,1.4,base);
+      else piece += circle(x1,row,5.1,e.op==='receive'&&!d?palette.receive:c,base,1.6);
+      if (at === n && !stop) piece += circle(x(actor),row,10,'none',c,1.3);
+      if (stop && n === count) {
+        const fx = x(focus);
+        piece += circle(fx,row,17,'#ff867719') + circle(fx,row,9,palette.fault) +
+          path('M '+(fx-3)+' '+(row-3)+' l 6 6 m -6 0 l 6 -6',base,2.1);
+      }
+      events += el('g',{opacity:n<=at?1:.22},piece);
+      overlay += el('g',{class:'step','data-n':n},el('title',{},esc('Step '+n+' · '+p.tasks[actor].name+' · '+e.api+' · L'+e.line))+
+        rectHit(row, n));
+    }
+    function rectHit(row, n) {
+      return el('rect',{class:'zone',x:0,y:row-pitch/2,width:w,height:pitch,fill:'transparent','data-n':n});
+    }
+    host.innerHTML = el('svg',{width:w,height:h,viewBox:'0 0 '+w+' '+h,role:'img','aria-label':actors+' tasks, '+count+' kernel calls. Step '+at+'.'},art+tracks+events+labels+overlay);
+    if (h > host.clientHeight+2 && at) {
+      const dest = y(at);
+      if (dest > host.scrollTop+host.clientHeight-15 || dest < host.scrollTop+35) host.scrollTop = dest-host.clientHeight*.7;
+    } else host.scrollTop = 0;
+  }
+  window.RSFlow = { draw, esc };
+})();
+
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const C = ReplyLab, R = RSRepair, samples = RSSamples, esc = RSFlow.esc;
+  const paths = {
+    folder:'M3 7V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm1 3h16',
+    down:'M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',
+    chevron:'m6 9 6 6 6-6', code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+    wave:'M2 12h4l3-8 5 16 3-11 2 3h3',swap:'M4 7h16l-4-4m4 14H4l4 4', prev:'m15 6-6 6 6 6M5 6v12',next:'m9 6 6 6-6 6M19 6v12',
+    arrow:'M4 12h16m-6-6 6 6-6 6',edit:'m14 5 5 5M4 20l5-1L21 7l-4-4L5 15Z',
+    play:'M7 4v16l13-8Z',pause:'M7 5h3v14H7zM15 5h3v14h-3z',check:'m4 12 5 5L20 6',
+    dot:'M4 12h16', undo:'M3 10h10a7 7 0 0 1 7 7v2M9 4l-6 6 6 6',
+    alert:'M12 8v5m0 3h.01M12 2l10 19H2Z',clock:'M12 7v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+    terminal:'M4 5l7 7-7 7m9 0h7',layers:'m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5m-20 4 10 5 10-5'
+  };
+  function icon(k,n=18) {
+    return '<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="'+(['play','pause'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+  }
+  document.querySelectorAll('i[data-i]').forEach(el=>{el.outerHTML=icon(el.dataset.i)});
+  function btn(label, id, style='plain') {return '<button class="'+style+'" id="'+id+'">'+label+'</button>'}
+  const num = x => BigInt(x).toLocaleString('en-US');
+  const on = (id, fn) => {$(id).onclick=fn};
+  const hidden = (id, v) => {$(id).hidden=v};
+  let item, analysis, selection, trace, outcome, at, timer, toastTimer;
+  let editing=false, reviewing=false, base=null, dirty=false, chapter=0, draft=null;
+  let showingOrders=false;
+  function note(msg) {
+    $('toast').textContent=msg; hidden('toast',false); clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>hidden('toast',true),3400);
+  }
+  function modal(body, action) {
+    const m=$('modal');
+    m.innerHTML=body+'<div class="btns">'+btn(action?'Cancel':'Close','dismiss',action?'outline':'primary')+
+      (action?btn(action[0],'accept','primary'):'')+'</div>';
+    on('dismiss',()=>m.close());
+    if(action) on('accept',()=>{m.close(); action[1]()});
+    m.showModal();
+  }
+  function safe(fn) {
+    if(dirty || (editing && $('editor').value!==item.src))
+      modal('<h2>Replace your changes?</h2><p>Export the current source first if you want to keep a copy.</p>',['Replace',fn]);
+    else fn();
+  }
+  function menu(id,entries,right=false) {
+    const m=$('menu'), r=$(id).getBoundingClientRect();
+    if (!m.hidden && m.dataset.for===id) { m.hidden=true;return; }
+    m.dataset.for=id;
+    m.innerHTML=entries.map((e,i)=>e?'<button data-idx="'+i+'" role="menuitem">'+e[0]+(e[2]?'<small>'+esc(e[2])+'</small>':'')+'</button>':'<hr>').join('');
+    m.hidden=false;
+    m.style.left=Math.max(10,Math.min(innerWidth-m.offsetWidth-10,right?r.right-m.offsetWidth:r.left))+'px';
+    m.style.top=Math.max(8,Math.min(innerHeight-m.offsetHeight-10,r.bottom+7))+'px';
+    m.onclick=e=>{const b=e.target.closest('button');if(b){m.hidden=true;entries[+b.dataset.idx][1]()}};
+  }
+  document.addEventListener('pointerdown',e=>{
+    const m=$('menu');
+    if(!m.hidden&&!m.contains(e.target)&&!$(m.dataset.for).contains(e.target)) m.hidden=true;
+  });
+  function sourceLine(p,n) {return p.src.split('\n')[n-1]?.trim() || ''}
+  function labelActor(i) {return analysis.p.tasks[i].name}
+  function showBench() {
+    hidden('bench',false);hidden('lab',true);hidden('logview',true);$('captures').classList.remove('active');$('home').classList.add('active');$('learn').classList.remove('active');
+    if (location.hash && location.protocol!=='blob:') history.replaceState(null,'',location.href.split('#')[0]);
+  }
+  function load(sample,options={}) {
+    let next;
+    try { next=R.analyze(sample.src,{limit:sample.limit || 40000}) }
+    catch(e) {
+      if(!editing) {
+        if(!item){
+          load(sampleBy('pair'));
+        }
+        showBench();
+        startEdit();
+      }
+      draft=sample;
+      $('fileName').textContent=sample.file;
+      $('editor').value=sample.src;
+      $('insight').innerHTML='<div><b class="err">Input error · line '+(e.line||1)+'</b><p>'+esc(e.message)+'</p></div>';
+      const a=sample.src.split('\n').slice(0,(e.line||1)-1).join('\n').length;
+      $('editor').focus();$('editor').setSelectionRange(a,a);
+      return false;
+    }
+    stop();showBench();
+    analysis=next;
+    draft=null;
+    item={...sample,src:next.p.src};
+    base=options.base||null;dirty=!!options.dirty;
+    editing=reviewing=false;
+    $('sampleName').textContent=item.label;$('fileName').textContent=item.file;
+    const {result:r,twin} = next;
+    $('numbers').innerHTML='<span><b>'+num(r.states)+'</b>states</span>'+
+      '<span><b>'+num(r.passed)+'</b>successful</span>'+
+      '<span class="'+(r.failed!=='0'?'bad':'')+'"><b>'+num(r.failed)+'</b>failing prefixes</span>';
+    if (!r.complete) $('numbers').innerHTML+='<span>Partial search</span>';
+    const first=options.schedule ? 'fixed' : twin ? 'bad' : r.findings.length?'0':'ok';
+    setTrace(first,options.schedule);
+    return true;
+  }
+  function continuation(p,old) {
+    let s=C.start(p), actors=[];
+    for(let i=0;!C.terminal(p,s);i++) {
+      let a=old[i];
+      if(s.t[a]?.mode!=='ready') a=s.t.findIndex(t=>t.mode==='ready');
+      actors.push(a);
+      const next=C.step(p,s,a);
+      if(next.fault) throw new Error('Unexpected failing schedule after repair');
+      s=next.state;
+    }
+    return actors;
+  }
+  function setTrace(key,custom) {
+    stop();
+    displayingOrders(false);
+    const {result:r,twin,p,orders}=analysis;
+    selection=key;
+    const seq=custom || (key.startsWith('order')?orders.rows[+key.slice(5)].schedule:key==='bad'?twin.bad:key==='ok'?(twin?.ok||r.success?.schedule||[]):r.findings[+key].schedule);
+    ({trace,outcome}=C.replay(p,seq));
+    at=trace.length-1;
+    const passing = outcome?.id==='ok';
+    $('status').textContent=passing?(r.status==='pass'?'All paths pass':'Passing trace'):outcome?.title||'Inconclusive';
+    $('verdict').className=passing?'good':outcome?'':'warn';
+    $('mode').innerHTML='';
+    $('ordering').innerHTML='';
+    if(twin){
+      $('mode').innerHTML=btn('One swap','tw',key==='bad'||key==='ok'?'active':'')+btn('Shortest','sh',!isNaN(+key)?'active':'');
+      on('tw',()=>setTrace('bad'));on('sh',()=>setTrace('0'));
+      if(key==='bad'||key==='ok') {
+        const steps=trace.slice(1).map(f=>f.event), swap=twin.index;
+        const last=Math.min(steps.length,Math.max(swap+2,3)), begin=Math.max(0,last-3);
+        $('ordering').innerHTML=steps.slice(begin,last).map(e=>'<span class="ord '+(e.op==='pulse'?'pulse':'')+'" title="'+esc(e.api)+'">'+esc(labelActor(e.actor))+'</span>').join(icon('arrow',15))+
+          btn(icon('swap',16)+'Swap '+(swap+1)+' &amp; '+(swap+2),'switchOrder','');
+        on('switchOrder',()=>setTrace(key==='bad'?'ok':'bad'));
+      }
+    } else if(r.success && r.findings.length) {
+      $('mode').innerHTML=btn('Failing','bad',key!=='ok'?'active':'')+btn('Passing','ok',key==='ok'?'active':'');
+      on('bad',()=>setTrace('0'));on('ok',()=>setTrace('ok'));
+    }
+    $('seek').max=at||1;
+    $('seek').disabled=!at;
+    $('stage').scrollLeft=0;
+    if(orders){
+      if(!twin && !(r.success && r.findings.length)){
+        $('mode').innerHTML=btn('Trace','one','active');
+        on('one',()=>{displayingOrders(false);draw()});
+      }
+      $('mode').insertAdjacentHTML('beforeend',btn('Orders · '+orders.rows.length,'allOrders',''));
+      on('allOrders',()=>displayingOrders(!showingOrders));
+    }
+    panel();draw();
+  }
+  function displayingOrders(value){
+    showingOrders=value;
+    hidden('orders',!value);
+    ['stage','caption','ordering','play'].forEach(k=>hidden(k,value));
+    document.querySelector('.transport').hidden=value;
+    if(!value){
+      $('allOrders')?.classList.remove('active');
+      $('mode').querySelector('[data-was]')?.classList.add('active');
+      return;
+    }
+    stop();
+    const {rows,failures,condition}=analysis.orders;
+    const prev=$('mode').querySelector('.active');
+    if(prev){prev.dataset.was='true';prev.classList.remove('active')}
+    $('allOrders').classList.add('active');
+    const p=analysis.p, start=C.start(p);
+    $('orders').innerHTML='<h2>'+failures+' of '+rows.length+' arrival orders fail</h2><p>'+esc(condition||'Queue all inputs before starting the receiver. Select an order to replay it.')+'</p>'+
+      rows.map((r,i)=>'<button data-order="'+i+'">'+r.order.map(a=>'<span class="ord '+(C.current(p,start,a).op==='pulse'?'pulse':'')+'">'+esc(labelActor(a))+'</span>').join(icon('arrow',14))+
+        '<span class="result '+(r.id==='ok'?'':'bad')+'">'+(r.id==='ok'?icon('check',15)+'Pass':icon('alert',15)+'Fail')+'</span></button>').join('');
+    $('orders').querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>setTrace('order'+b.dataset.order));
+  }
+  function panel() {
+    const {result,fix}=analysis;
+    hidden('editor',!editing);hidden('listing',editing||reviewing);hidden('review',!reviewing);
+    const a=$('actions'), b=$('insight');
+    if(editing) {
+      a.innerHTML=btn('Cancel','cancel')+btn(icon('play',13)+'Check','run','primary');
+      on('cancel',()=>{editing=false;draft=null;$('fileName').textContent=item.file;panel();draw()});
+      on('run',()=>load({...(draft||item),src:$('editor').value},{dirty:true}));
+      b.innerHTML='<div><b>Bounded C fragment</b><p>Check with Ctrl + Enter. The trace stays on the last checked source.</p></div>'+btn('Syntax','syntax','outline');
+      on('syntax',model);
+      return;
+    }
+    if(reviewing) {
+      a.innerHTML=btn(icon('undo',16)+'Back to code','cancel','outline');
+      on('cancel',()=>{reviewing=false;panel();draw()});
+      const rows=[num(fix.check.passed)+' successful schedules, zero faults',fix.evidence.calls+' unchanged input and receive calls',
+        (fix.evidence.retained!=='0'?num(fix.evidence.retained)+' successful schedules preserved':'No prior successful schedules')];
+      $('review').innerHTML='<h2>'+esc(fix.title)+'</h2><p>'+esc(fix.why)+'</p>'+
+        '<div class="diff"><div class="minus">− '+esc(fix.before)+'</div>'+(fix.after?'<div class="plus">+ '+esc(fix.after)+'</div>':'')+'</div>'+
+        '<h3>Checked against the original</h3>'+rows.map(x=>'<div class="checkrow">'+icon('check')+esc(x)+'</div>').join('');
+      b.innerHTML='<div><b>Line '+fix.line+'</b><p>Review the application semantics.</p></div>'+btn('Apply &amp; replay '+icon('arrow'),'apply','primary');
+      on('apply',()=>{
+        const old={...item,selection,dirty,schedule:trace.slice(1).map(f=>f.event.actor)};
+        const schedule=continuation(C.parse(fix.code),old.schedule);
+        load({...item,src:fix.code},{base:old,dirty:true,schedule});
+        play();
+      });
+      return;
+    }
+    a.innerHTML=btn(icon('edit',15)+'Edit','edit','outline');
+    on('edit',startEdit);
+    if(base) {
+      b.innerHTML='<div><b>Repair verified</b><p>Every modeled schedule completes.</p></div>'+btn(icon('undo',16)+'Undo','undo','outline');
+      on('undo',()=>{const prev=base;load(prev,{dirty:prev.dirty});setTrace(prev.selection)});
+    } else if(fix) {
+      b.innerHTML='<div><b>'+esc(fix.title)+'</b><p>Line '+fix.line+' · '+num(fix.check.passed)+' paths pass after this edit</p></div>'+btn('Review fix '+icon('arrow',16),'fix','primary');
+      on('fix',()=>{stop();reviewing=true;panel()});
+    } else {
+      const ok=result.status==='pass';
+      b.innerHTML='<div><b>'+(ok?'Every modeled path completes':result.complete?'Manual review needed':'Search limit reached')+'</b><p>'+
+        (ok?'All receive IDs settled. All channels drained.':result.complete?'No local edit passed all checks.':'Reduce loop bounds or raise the CLI limit.')+'</p></div>'+btn('Details','detail','outline');
+      on('detail',model);
+    }
+    renderLines();
+  }
+  function startEdit() {
+    stop();editing=true;reviewing=false;draft=item;panel();
+    $('editor').value=item.src;$('editor').focus();
+    $('editor').scrollTop=$('listing').scrollTop;
+  }
+  function highlight(line) {
+    const token=/(\/\/.*|\/\*.*?\*\/|"[^"]*"|\b(?:Msg\w+|CHANNEL|TASK|if|else|for|continue|break|return|rcvid_t|struct|int|sizeof|NULL|EOK|\d+)\b)/g;
+    return line.split(token).map((s,i)=>{
+      if(i%2===0) return esc(s);
+      const cls=s[0]==='/'?'comment':s[0]==='"'?'lit':/^\d|NULL|EOK/.test(s)?'num':/^Msg|CHANNEL|TASK/.test(s)?'fn':'kw';
+      return '<span class="'+cls+'">'+esc(s)+'</span>';
+    }).join('');
+  }
+  function renderLines() {
+    const links = {};
+    trace.forEach(({event:e},n)=>{
+      if(!e)return;
+      links[e.line]=n;
+      for(const op of e.local) links[op.line]=n;
+    });
+    if(outcome?.line)links[outcome.line]=trace.length-1;
+    const rows=item.src.split('\n').map((s,i)=>'<div class="line" id="L'+(i+1)+'"'+(links[i+1]?' data-step="'+links[i+1]+'"':'')+'><em>'+(i+1)+'</em><span>'+highlight(s)+'</span></div>').join('');
+    $('listing').innerHTML='<div class="lines">'+rows+'</div>';
+    $('listing').scrollLeft=0;
+  }
+  function focusLine(line,cls) {
+    const el=$('L'+line), wrap=$('listing');
+    if(!el || editing || reviewing) return;
+    el.classList.add(cls);
+    const y=el.getBoundingClientRect().top-wrap.getBoundingClientRect().top;
+    if(y<36||y>wrap.clientHeight-46||cls==='fault') wrap.scrollTop+=y-wrap.clientHeight*.39;
+  }
+  function describe(e) {
+    if(!e) return 'All tasks start ready. Dashed lines mark each task’s lifetime.';
+    const d=e.delivery;
+    if(d) return labelActor(d.receiver)+(d.token?' accepts a request from '+labelActor(d.sender)+'. The sender now waits for a reply.':' receives a pulse from '+labelActor(d.sender)+'. The receive ID is zero.');
+    const a=labelActor(e.actor);
+    if(e.op==='send')return a+' queues a request on '+e.ch+' and enters SEND.';
+    if(e.op==='pulse')return a+' posts a pulse on '+e.ch+' and keeps running.';
+    if(e.op==='receive')return a+' waits for input on '+e.ch+'.';
+    if(e.client!==undefined)return a+(e.error?' returns '+e.error+' to ':' replies to ')+labelActor(e.client)+'.';
+    return e.api+' in '+a+'.';
+  }
+  function draw() {
+    if($('bench').hidden || showingOrders || !trace)return;
+    const total=trace.length-1, e=trace[at].event;
+    const end=at===total && outcome;
+    const issue=end&&end.id!=='ok'?outcome:null;
+    const l=issue?.line||e?.line;
+    $('position').textContent=at+' / '+total;
+    $('seek').value=at;$('seek').style.setProperty('--done',(100*at/(total||1))+'%');
+    $('play').disabled=!total;$('back').disabled=!at;$('next').disabled=at===total;
+    $('caption').className=issue?'fault':end?'clear':'';
+    const desc=issue?issue.message:end?'All tasks finished. Every request in this trace was settled.':!outcome&&!total?'No terminal path found within the state limit.':describe(e);
+    $('caption').innerHTML=(l?btn('L'+l,'goLine',''):'')+'<span>'+esc(desc)+'</span>';
+    if(l) on('goLine',()=>{if(reviewing){reviewing=false;panel()} focusLine(l,issue?'fault':'active')});
+    if(!editing&&!reviewing) {
+      document.querySelectorAll('.line.active,.line.fault,.line.path,.line.ok').forEach(el=>el.className='line');
+      if(e) {
+        for(const op of e.local) if(op.test && op.taken) $('L'+op.line)?.classList.add('path');
+        if(e.delivery)$('L'+e.delivery.line)?.classList.add('path');
+      }
+      focusLine(l||1,issue?'fault':end?'ok':'active');
+    }
+    RSFlow.draw({p:analysis.p,trace,at,outcome,host:$('stage')});
+  }
+  function stop() {
+    clearInterval(timer); timer=null; $('play').innerHTML=icon('play',18);
+    $('play').setAttribute('aria-label','Replay');
+  }
+  function move(n) {stop();at=Math.max(0,Math.min(n,trace.length-1));draw()}
+  function play() {
+    if(timer){stop();return}
+    if(at===trace.length-1)at=0;
+    $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label','Pause');draw();
+    timer=setInterval(()=>{at++;draw();if(at>=trace.length-1)stop()},850);
+  }
+  on('play',play);on('next',()=>move(at+1));on('back',()=>move(at-1));
+  $('seek').oninput=e=>move(+e.target.value);
+  on('listing',e=>{const line=e.target.closest('[data-step]');if(line)move(+line.dataset.step)});
+  function inspect(actor) {
+    stop();
+    const {p}=analysis, s=trace[at].state, t=s.t[actor], op=C.current(p,s,actor);
+    const vars=Object.entries(t.vars).map(([key,val])=>{
+      const sender=val?C.source(val):null, task=s.t[sender];
+      const live=task?.mode==='reply' && task.pc+1+sender*256===val;
+      return '<div class="checkrow"><code>'+esc(key)+'</code><span>'+(val?esc(labelActor(sender))+' · '+(live?'awaiting reply':'settled'):'0')+'</span></div>';
+    }).join('');
+    const waiting=s.t.map((v,a)=>v.mode==='reply'&&v.owner===actor?esc(labelActor(a)):null).filter(Boolean);
+    const inbox=p.channels.map((ch,i)=>s.queues[i].length?'<div class="checkrow"><code>'+esc(ch)+'</code><span>'+
+      s.queues[i].map(r=>esc(labelActor(r.sender))+(r.token?'':' (pulse)')).join(' → ')+'</span></div>':'').join('');
+    modal('<h2>'+esc(labelActor(actor))+' · '+t.mode.toUpperCase()+'</h2>'+
+      (t.mode==='done'?'<p>This task has returned.</p>':t.mode==='ready'&&!C.api[op.op]?'<p>Execution stopped at a protocol fault.</p>':'<p>'+(t.mode==='ready'?'Next call':'Blocked call')+' at line '+op.line+'<br><code>'+esc(sourceLine(p,op.line))+'</code></p>')+
+      (t.mode==='reply'?'<p>Request received by <b>'+esc(labelActor(t.owner))+'</b>.</p>':'')+
+      (waiting.length?'<p>Clients waiting for this task to reply · '+waiting.join(', ')+'</p>':'')+
+      (vars?'<h3>Local receive IDs</h3>'+vars:'')+(inbox?'<h3>Channel queues</h3>'+inbox:'')+
+      '<p></p>');
+  }
+  on('stage',e=>{
+    const row=e.target.closest('[data-n]'),actor=e.target.closest('[data-actor]');
+    if(row)move(+row.dataset.n);
+    else if(actor)inspect(+actor.dataset.actor);
+  });
+  $('stage').onkeydown=e=>{
+    const actor=e.target.closest('[data-actor]');
+    if(actor && ['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();inspect(+actor.dataset.actor);}
+  };
+  on('sample',()=>menu('sample',samples.map(s=>[icon('layers',16)+esc(s.label),()=>safe(()=>load(s)),s.file])));
+  on('verdict',()=>{
+    const {result:r}=analysis;
+    menu('verdict',[...r.findings.map((f,i)=>[esc(f.title+' · '+labelActor(f.client??f.actor)),()=>setTrace(String(i)),'L'+f.line]),
+      ...(r.success?[[icon('check',16)+'Passing trace',()=>setTrace('ok')]]:[]),null,['Search details',model]]);
+  });
+  function download(s,name) {
+    const url=URL.createObjectURL(new Blob([s],{type:'application/octet-stream'}));
+    const a=document.createElement('a');a.href=url;a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }
+  on('export',()=>{
+    const {p,result,fix}=analysis;
+    const seq=trace.slice(1).map(f=>f.event.actor), stem=item.file.replace(/\.c$/i,'');
+    if(editing){download($('editor').value,(draft||item).file);return}
+    menu('export',[
+      [icon('code')+'Current C slice',()=>download(p.src,stem+'.c')],
+      [icon('terminal')+'QNX 8.0 test',()=>download(RSTarget.emit(p,seq),stem+'.qnx.c')],
+      ...(fix?[[icon('check')+'Patched C slice',()=>download(fix.code,stem+'.fixed.c')]]:[]),
+      [icon('wave')+'Trace &amp; findings',()=>download(JSON.stringify({format:'replylab/1',source:p.src,schedule:seq,outcome,trace,result},null,2)+'\n',stem+'.trace.json')]
+    ],true);
+  });
+  on('openFile',()=>safe(()=>$('file').click()));
+  $('file').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';
+    if(!f)return;
+    if(f.size>65536){note('Choose a C slice under 64 KiB.');return}
+    const src=await f.text();
+    load({key:'local',file:f.name,label:f.name,src});
+  };
+  function model() {
+    stop();
+    const r=analysis.result;
+    modal('<h2>What the checker proves</h2><p>'+num(r.states)+' states · '+num(r.edges)+' transitions · '+num(r.schedules)+' terminal paths counted. '+(r.complete?'The finite search closed.':'The search stopped at its limit. Counts are partial.')+'</p>'+
+      '<p>One step starts one kernel call. Equal-priority tasks interleave freely. The model uses private fixed-priority channels, FIFO queues for messages, pulses and waiting receivers, fresh symbolic IDs and successful IPC delivery. A fault ends a path immediately. Counts are not probabilities.</p>'+
+      '<h3>Accepted source</h3><p>Start with <code>#include "replylab.h"</code>. Declare <code>CHANNEL(x);</code> and <code>TASK(name) { … }</code>. Use <code>x_ch</code> to receive and <code>x_co</code> to send. Declare a <code>struct _pulse</code> buffer and initialized <code>rcvid_t</code> locals.</p>'+
+      '<p>Supported calls are MsgSend, MsgSendPulse, MsgReceive, MsgReply and MsgError with the sample arguments. Use ID copies, comparisons to zero, braced if/else and constant for loops up to 32 iterations. Up to eight tasks and eight channels.</p>'+
+      '<h3>Limits</h3><p>This checks the extracted protocol. It does not model timing, priorities, timeouts, external clients, shared state, payload logic, kernel errors or numeric ID reuse. Recheck application semantics and test on your target.</p>'+
+      '<p><a target="_blank" rel="noreferrer" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreceive.html">QNX 8.0 · MsgReceive reference ↗</a></p>');
+  }
+  on('model',model);
+  on('home',()=>{showBench();draw()});
+  on('learn',()=>lesson(chapter));
+  let captureInput=null;
+  function captureView(which='before',offset=0) {
+    const data=which==='local'?captureInput.text:RSCaptures[which];
+    let r;
+    try{r=RSAudit.audit(data)}catch(e){modal('<h2>Could not read capture</h2><p>'+esc(e.message)+'</p>');return}
+    stop();hidden('bench',true);hidden('lab',true);hidden('logview',false);
+    $('captures').classList.add('active');$('home').classList.remove('active');$('learn').classList.remove('active');
+    const detail=r.status==='balanced'?'All recorded requests received a reply or an error.':
+        !r.complete?'The log ends with incomplete evidence. An open ID alone cannot prove a hang.':'Review the open requests and failed calls at the session boundary.';
+    const source=which==='local'?captureInput.name:'Linux pthread test double';
+    const label=r.status==='balanced'?'Balanced':r.status==='unknown'?'Incomplete capture':'Needs review';
+    const per=40, rows=r.rows.slice(offset,offset+per);
+    const file=e=>esc(e.file)+':'+e.line;
+    const cards=rows.map(row=>{
+      const {receive:q,settle:t,status}=row;
+      const pulse=status==='pulse',ok=!!t;
+      return '<div class="receipt '+(ok?'closed':pulse?'tick':'open')+'"><div><b>'+esc(q.op)+'</b><code>'+file(q)+'</code></div>'+
+        '<div class="bridge"><span>'+(pulse?'pulse':q.op==='RECV_ERR'?'errno '+q.id:'rcvid '+q.id)+'</span></div>'+
+        '<div><b>'+(ok?t.op:pulse?'No reply':esc(status.toUpperCase()))+'</b><code>'+(t?file(t):pulse?'expected':'check log')+'</code></div>'+
+        '<div class="thread">T'+esc(q.thread)+(t&&t.thread!==q.thread?' → T'+esc(t.thread):'')+'</div></div>';
+    }).join('');
+    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Reply ledger</h1><span class="badge '+(r.status==='balanced'?'good':'')+'">'+label+'</span></div><div class="btns">'+btn('Get probe','probe','outline')+btn(icon('folder')+'Open log','openLog','primary')+'<input type="file" hidden id="logFile"></div></div>'+
+      '<div class="ledger"><section><div class="logbar"><div class="btns">'+['before','after',...(captureInput?['local']:[])].map(k=>btn(k==='before'?'Before':k==='after'?'After':'My log','log'+k,k===which?'primary':'plain')).join('')+'</div><span>'+esc(source)+'</span></div>'+
+      '<div class="receipts">'+(cards||'<p>Empty session</p>')+'</div>'+
+      (r.rows.length>per?'<div class="btns">'+btn('Previous','earlier')+(offset+1)+' – '+(offset+rows.length)+btn('Next','later')+'</div>':'')+
+      '<div class="logfoot">'+esc(detail)+(r.problems.length?' '+esc(r.problems[0].reason)+'.':'')+'</div></section>'+
+      '<aside><h2>Recorded calls</h2>'+[[r.received,'Requests'],[r.settled,'Settled'],[r.pulses,'Pulses'],[r.open,'Open IDs'],[r.errors,'Call errors']].map(([x,k])=>'<div><span>'+k+'</span><b>'+x+'</b></div>').join('')+
+      btn('View records '+icon('arrow'),'viewRecords','outline')+'</aside></div>';
+    on('logbefore',()=>captureView('before'));on('logafter',()=>captureView('after'));
+    if(captureInput)on('loglocal',()=>captureView('local'));
+    if($('earlier')){
+      $('earlier').disabled=!offset;$('later').disabled=offset+per>=r.rows.length;
+      on('earlier',()=>captureView(which,offset-per));on('later',()=>captureView(which,offset+per));
+    }
+    on('probe',()=>modal('<h2>Trace an existing C service</h2><p>Include <code>replylab_probe.h</code> after system headers in each unit that calls MsgReceive, MsgReply or MsgError. Define <code>REPLYLAB_IMPLEMENTATION</code> before the include in exactly one unit.</p>'+
+      '<p>Call <code>replylab_begin()</code> before the workers start and <code>replylab_end()</code> after they finish. Redirect standard error to a file. Open one session here.</p><p>This debug probe adds synchronous logging overhead. It records receive IDs, call sites, process and thread IDs, and monotonic time. Message contents stay out of the log.</p>',
+      ['Download header',()=>download(RSNative.probe,'replylab_probe.h')]));
+    on('viewRecords',()=>modal('<h2>'+esc(source)+'</h2><pre class="records">'+esc(data.slice(0,6000))+'</pre>', ['Save log',()=>download(data,which+'.rlp')]));
+    on('openLog',()=>$('logFile').click());
+    $('logFile').onchange=async e=>{
+      const file=e.target.files[0];if(!file)return;
+      if(file.size>16777216){note('Use a capture under 16 MiB.');return}
+      const local={name:file.name,text:await file.text()};
+      try{RSAudit.audit(local.text)}catch(err){note(err.message);e.target.value='';return}
+      captureInput=local;captureView('local');
+    };
+  }
+  on('captures',()=>captureView(captureInput?'local':'before'));
+  function sampleBy(key){return samples.find(s=>s.key===key)}
+  function lesson(n) {
+    if(location.hash!=='#codelab' && location.protocol!=='blob:')history.replaceState(null,'','#codelab');
+    hidden('logview',true);$('captures').classList.remove('active');
+    stop();chapter=n;hidden('bench',true);hidden('lab',false);
+    $('home').classList.remove('active');$('learn').classList.add('active');
+    const lessons=[
+      ['The contract','Who owes a reply?','pair',
+        '<p>A camera and a lidar each send a frame to one fusion task. Both clients call <code>MsgSend</code>. Each waits until the server acknowledges its request. The timer uses <code>MsgSendPulse</code> on the same channel to signal a tick.</p>'+
+        '<pre>rcvid_t id = MsgReceive(frames_ch, &amp;packet,\\n                        sizeof packet, NULL);</pre>'+
+        '<p>On QNX 8.0 a message returns a positive receive ID. Keep it until you call <code>MsgReply</code> or <code>MsgError</code> exactly once. A pulse returns zero and needs neither. On an actual target also handle errors such as −1.</p>'+
+        '<h3>Which value must be settled?</h3>', ['0','A positive ID','−1'],1,'A positive ID identifies the blocked sender. Losing the final copy can strand that sender.'],
+      ['Break the pair','Move the tick by one call','pair',
+        '<p>Open the experiment. Replay until the fusion task accepts the first frame. Watch the camera move from SEND to REPLY. Now let the timer pulse arrive before the second frame.</p>'+
+        '<pre>if (id == 0) {\\n    pending = 0;\\n    continue;\\n}</pre>'+
+        '<p>Select <b>Swap 2 &amp; 3</b>. The messages are unchanged, but the new order allows the pair to settle before the tick. Select <b>Shortest</b> to see how few calls suffice to lose the ID.</p>'+
+        '<h3>Which call erases the last live copy?</h3>', ['MsgSend','The reset on line 23','MsgReply'],1,'The tick carries no receive ID. Clearing pending throws away an unrelated obligation.'],
+      ['Repair','Keep the pending request','pair',
+        '<p>Return to the failing order. Click <b>Edit</b>, delete just the assignment on line 23 and press <b>Check</b>. Alternatively use <b>Review fix</b> to compare the two versions before applying.</p>'+
+        '<pre>if (id == 0) {\\n    continue;\\n}</pre>'+
+        '<p>Expect 104 successful schedules and zero failing prefixes. The repair also preserves the original 76 successful schedules. For a service that intentionally cancels an outstanding request, send an explicit <code>MsgError</code> first and design a policy for the unpaired frame.</p>'+
+        '<h3>Is one successful replay enough?</h3>', ['Yes','No'],1,'The original has 76 successful schedules. A single green trace can hide the broken order.'],
+      ['Transfer','Break a nested wait','cycle',
+        '<p>The renderer sends to the indexer. The indexer sends back on another channel before releasing the renderer. Neither task can enter the next receive. Open the nested callback example and find the first send that cannot finish.</p>'+
+        '<pre>MsgReply(job, EOK, NULL, 0);\\nMsgSend(preview_co, "A", 2, NULL, 0);</pre>'+
+        '<p>Try this reordering if the contract allows early acknowledgement. Check for four passing schedules. If the caller needs a completed thumbnail, redesign the interface to use a separate worker or completion event.</p>'+
+        '<h3>What changes when the reply moves?</h3>', ['Only speed','The service contract may change'],1,'A successful IPC check cannot establish what an acknowledgement means to the application.'],
+      ['On target','Turn an order into a QNX test','pair',
+        '<p>Open the pairing experiment, select the failing order, then <b>Export → QNX 8.0 test</b>. With a licensed QNX SDP 8.0 environment on a development host, build the exported source for an x86-64 target.</p>'+
+        '<pre>qcc -Vgcc_ntox86_64 -std=gnu11 \\\\n    -o pair pair.qnx.c</pre>'+
+        '<p>Transfer the binary to a QNX 8.0 x86-64 target and run <code>./pair</code>. For a single reader with one channel a gate admits one producer at a time until the real receive returns. Inspect the logged positive ID, the zero and any missing reply. The watchdog exits with 124 if execution exceeds five seconds. A timeout alone is inconclusive.</p>'+
+        '<p>Repeat after applying the fix. Check for two replies and all four tasks finishing. The portable checker runs on the host independently of this optional experiment.</p>'+
+        '<h3>Which API creates the channel?</h3>', ['ConnectAttach','ChannelCreate'],1,'ConnectAttach creates a connection to an existing channel. The generated test uses a side channel for the connection.'],
+      ['Challenge','Fix a display service','pulse',
+        '<p>One sensor client and one clock share a channel. The display receives twice and tries to reply to both. Keep both receives, acknowledge the sensor with MsgReply, and let the pulse pass without a reply.</p>'+
+        '<textarea id="exercise" spellcheck="false" aria-label="Challenge source"></textarea><div id="grade"></div>',
+        [],0,'']
+    ];
+    const [title,h,key,body,answers,correct,why]=lessons[n];
+    $('lab').innerHTML='<section class="lesson"><div class="chapters">'+lessons.map((entry,i)=>'<button data-c="'+i+'" class="'+(n===i?'active':'')+'"><span>0'+(i+1)+'</span>'+entry[0]+'</button>').join('')+
+      '</div><article><h1>'+h+'</h1>'+body.replaceAll('\\n','\n')+
+      '<div class="quiz">'+answers.map((s,i)=>'<button class="outline" data-q="'+i+'">'+s+'</button>').join('')+'</div><p id="answer" aria-live="polite"></p>'+
+      '<div class="btns">'+btn(n===5?'Check my fix':'Open experiment '+icon('arrow'),'experiment','primary')+
+      (n===5?btn('Hint','hint','outline'):'')+btn(n===5?'Start over':'Next lesson '+icon('arrow'),'advance','outline')+'</div></article></section>';
+    $('lab').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>lesson(+b.dataset.c));
+    $('lab').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('answer').textContent=(+b.dataset.q===correct?'Correct. ':'Try again. ')+why});
+    on('advance',()=>lesson((n+1)%lessons.length));
+    on('experiment',()=>safe(()=>load(sampleBy(key))));
+    if(n===5){
+      const original=sampleBy(key).src;
+      $('exercise').value=window.exerciseDraft??original;
+      $('exercise').oninput=()=>{window.exerciseDraft=$('exercise').value;$('grade').replaceChildren()};
+      on('hint',()=>{$('grade').textContent='When key is zero, skip MsgReply. You can put a braced if block around just that call.'});
+      on('experiment',()=>{
+        const src=$('exercise').value;
+        const grade=$('grade');
+        try{
+          const p=C.parse(src), a=C.explore(p,{limit:3000}), originalProgram=C.parse(original);
+          const w=R.workload(p);
+          if(!w||JSON.stringify(w)!==JSON.stringify(R.workload(originalProgram))){
+            grade.textContent='Keep the sensor, clock and both receive calls unchanged. Edit the reply logic.';return;
+          }
+          if(a.status!=='pass'){grade.textContent=a.findings.length?'Line '+a.findings[0].line+' · '+a.findings[0].message:'Search incomplete. Simplify the loop.';return}
+          const schedules=R.orders(p);
+          const replies=schedules?.rows.every(row=>C.replay(p,row.schedule).trace.filter(f=>f.event?.op==='reply'&&f.event.client===0).length===1);
+          if(!replies){grade.textContent='The protocol terminates. The sensor also needs a successful reply.';return}
+          grade.innerHTML='<b>Passed · '+num(a.passed)+' schedules, both input orders.</b> '+btn('Inspect in workbench '+icon('arrow',14),'inspectFix','plain');
+          on('inspectFix',()=>safe(()=>load({...sampleBy(key),src},{dirty:true})));
+        } catch(e){grade.textContent='Line '+(e.line||1)+' · '+e.message}
+      });
+    }
+    window.scrollTo(0,0);
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape')hidden('menu',true);
+    if($('modal').open || !$('menu').hidden || $('bench').hidden || showingOrders)return;
+    if(editing){if((e.ctrlKey||e.metaKey)&&e.key==='Enter')$('run').click();return}
+    if(e.target.matches('input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(at+(e.key==='ArrowRight'?1:-1))}
+    if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
+  });
+  const hash=location.hash;
+  load(samples[0]);
+  if(hash==='#codelab') lesson(0);
+  if(hash==='#captures') captureView();
+  new ResizeObserver(()=>{if(!$('bench').hidden)draw()}).observe($('stage'));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReplyLab · QNX IPC workbench</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#172724"/><path d="M9 17h24l-7-7M35 27H11l7 7" fill="none" stroke="#b8fa95" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    ReplyLab
+  </div>
+  <span class="edition">QNX 8.0</span>
+  <nav><button id="home" class="active">Workbench</button><button id="captures">Captures</button><button id="learn">Codelab</button><button id="model">Model</button></nav>
+  <div class="tools">
+    <button id="openFile" class="plain"><i data-i="folder"></i>Open C file</button>
+    <button id="export" class="outline"><i data-i="down"></i>Export<i data-i="chevron"></i></button>
+    <input type="file" id="file" accept=".c,.txt" hidden>
+  </div>
+</header>
+<main id="bench">
+  <div class="top">
+    <div class="choose">
+      <button id="sample" aria-label="Select protocol"><span id="sampleName"></span><i data-i="chevron"></i></button>
+      <button id="verdict"><span id="mark"></span><span id="status"></span><i data-i="chevron"></i></button>
+    </div>
+    <div id="numbers"></div>
+  </div>
+  <div class="work">
+    <section class="flow panel" aria-label="Message flow">
+      <div class="flowhead">
+        <b><i data-i="wave"></i>Message flow</b>
+        <div id="mode"></div>
+      </div>
+      <div id="ordering"></div>
+      <div id="orders" hidden></div>
+      <div id="stage" tabindex="0" role="group" aria-label="Interactive trace, use left and right arrow keys to step"></div>
+      <div id="caption" aria-live="polite"></div>
+      <div class="transport">
+        <button id="play" aria-label="Replay"></button>
+        <button id="back" title="Previous step" aria-label="Previous step"><i data-i="prev"></i></button>
+        <button id="next" title="Next step" aria-label="Next step"><i data-i="next"></i></button>
+        <input type="range" id="seek" min="0" step="1" max="5" aria-label="Trace step">
+        <span id="position"></span>
+      </div>
+    </section>
+    <section class="source panel" aria-label="C source">
+      <div class="codehead"><b><i data-i="code"></i><span id="fileName"></span></b><div id="actions"></div></div>
+      <div id="listing" tabindex="0"></div>
+      <textarea spellcheck="false" id="editor" autocorrect="off" autocapitalize="off" aria-label="Edit C source" hidden></textarea>
+      <div id="review" hidden></div>
+      <div id="insight"></div>
+    </section>
+  </div>
+</main>
+<main id="lab" hidden></main>
+<main id="logview" hidden></main>
+<div id="menu" role="menu" hidden></div>
+<dialog id="modal"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>/*APP*/</script>
+</body>
+</html>

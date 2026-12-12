@@ -1,0 +1,30 @@
+name: Protocol checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  host:
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm test
+      - run: node cli.js check examples/workers.c
+      - run: node cli.js audit evidence/after.rlp
+  compiled:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node test/differential.js
+      - run: node test/differential.js --matrix
+      - run: node test/integration.js
+      - run: diff -u evidence/oracle.json out/oracle/results.json
+      - run: diff -u evidence/matrix.json out/oracle/matrix.json

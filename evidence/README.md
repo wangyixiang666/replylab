@@ -1,0 +1,40 @@
+# Reproducible evidence
+
+The measured platform was a Windows host using Node.js 24.16.0, Chrome 159 and an Ubuntu 22.04 WSL2 environment with GCC 11.4.0. All measurements below are host checks. No target timing or native QNX execution is claimed.
+
+## Run the checks
+
+From a fresh checkout, run the following with Node.js 22 or 24. There are no npm dependencies.
+
+```sh
+node scripts/build.js
+npm test
+node test/differential.js
+node test/differential.js --matrix
+node test/integration.js
+```
+
+The last three commands require Linux, GCC, glibc, pthreads and coreutils. On Windows they use the WSL distribution named Ubuntu-22.04. Only the repository's trusted fixtures and generated tests are compiled. Run those commands only after reviewing the checkout. The oracle is a test-only compatibility layer.
+
+| Evidence | How to reproduce | Result |
+| --- | --- | --- |
+| Parser, engine, comparison, captures, CLI | npm test | See [automated checks](../test) |
+| [Nine example versions](oracle.json) | node test/differential.js | 256 C terminal paths |
+| [Generated matrix](matrix.json) | node test/differential.js --matrix | 100 protocols and 4,886 C terminal paths |
+| [Before](before.rlp) and [after](after.rlp) | node test/integration.js | One watchdog expiry before the edit. 41 balanced logs in 41 post-edit runs |
+
+To refresh the committed capture examples, run `node scripts/snapshot.js` after the integration test, then rebuild the HTML. The script removes non-probe chatter, renumbers process and thread IDs and shifts the monotonic time origin. Times in these examples are incidental. The generated graph totals should match the checked-in JSON. Thread IDs, timings and thread scheduling in a live test can vary.
+
+## Why two failure counts are correct
+
+In the pairing fixture, the model detects 18 distinct scheduling prefixes where the final usable receive ID disappears. The compiled C oracle continues past that assignment until no runnable task remains. Those prefixes extend to 28 stalled C executions. There are 76 successful executions in both implementations. After the edit, both implementations find 104 successes. These numbers count scheduling choices, not occurrence rates in deployed systems.
+
+The [C oracle](../native/oracle.h) compiles the task bodies with GCC. It swaps user contexts at IPC boundaries and explores every runnable choice using fresh C stacks for each prefix. It does not read the JavaScript control-flow graph or track C aliases symbolically. [The comparison](../test/differential.js) checks the exact successful schedule language, the other first-fault outcomes and coverage of every model prefix. For RL01 it requires all C extensions of a lost-ID prefix to fail. The two implementations share assumptions about synchronous messages and equal-priority FIFO queues. Agreement does not prove that the abstraction captures all QNX behavior.
+
+The [matrix](../test/matrix.js) crosses ten message treatments with five pulse policies and one or two synchronous producers. Eight protocols always finish, 11 have both passing and failing schedules, and 81 always fail. This is a deterministic test set, not a sample of real-world bug prevalence.
+
+The [pthread integration test](../test/integration.js) instead runs the generated driver with actual host threads and [a blocking POSIX test double](../test/posix/sys/neutrino.h). The double is isolated by an include path and a dedicated build define. It is never supplied to qcc. The test checks probe records, cleanup, the delivery gate and the watchdog. It makes no claims about the QNX ABI or timing.
+
+## Browser test
+
+Install Python Playwright and its Chromium runtime in a test environment, or set RL_CHROMIUM to the path of a local Chrome executable. Then run `python test/browser.py`. The test exercises editing, replay, branch contrast, all six arrival orders, patch review, capture import, target and JSON export, the codelab challenge and six viewport sizes. It fails on a page exception or a network request from the offline flow.

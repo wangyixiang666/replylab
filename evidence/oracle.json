@@ -1,0 +1,65 @@
+[
+  {
+    "id": "cycle",
+    "C_leaves": 2,
+    "model_leaves": 2,
+    "completed": 0,
+    "agreement": true
+  },
+  {
+    "id": "cycle_fixed",
+    "C_leaves": 4,
+    "model_leaves": 4,
+    "completed": 4,
+    "agreement": true
+  },
+  {
+    "id": "duplicate",
+    "C_leaves": 2,
+    "model_leaves": 2,
+    "completed": 0,
+    "agreement": true
+  },
+  {
+    "id": "duplicate_fixed",
+    "C_leaves": 2,
+    "model_leaves": 2,
+    "completed": 2,
+    "agreement": true
+  },
+  {
+    "id": "pair",
+    "C_leaves": 104,
+    "model_leaves": 94,
+    "completed": 76,
+    "agreement": true
+  },
+  {
+    "id": "pair_fixed",
+    "C_leaves": 104,
+    "model_leaves": 104,
+    "completed": 104,
+    "agreement": true
+  },
+  {
+    "id": "pulse",
+    "C_leaves": 12,
+    "model_leaves": 12,
+    "completed": 0,
+    "agreement": true
+  },
+  {
+    "id": "pulse_fixed",
+    "C_leaves": 12,
+    "model_leaves": 12,
+    "completed": 12,
+    "agreement": true
+  },
+  {
+    "id": "workers",
+    "C_leaves": 14,
+    "model_leaves": 14,
+    "completed": 14,
+    "agreement": true
+  }
+]

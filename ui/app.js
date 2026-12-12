@@ -1,0 +1,501 @@
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const C = ReplyLab, R = RSRepair, samples = RSSamples, esc = RSFlow.esc;
+  const paths = {
+    folder:'M3 7V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm1 3h16',
+    down:'M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4',
+    chevron:'m6 9 6 6 6-6', code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+    wave:'M2 12h4l3-8 5 16 3-11 2 3h3',swap:'M4 7h16l-4-4m4 14H4l4 4', prev:'m15 6-6 6 6 6M5 6v12',next:'m9 6 6 6-6 6M19 6v12',
+    arrow:'M4 12h16m-6-6 6 6-6 6',edit:'m14 5 5 5M4 20l5-1L21 7l-4-4L5 15Z',
+    play:'M7 4v16l13-8Z',pause:'M7 5h3v14H7zM15 5h3v14h-3z',check:'m4 12 5 5L20 6',
+    dot:'M4 12h16', undo:'M3 10h10a7 7 0 0 1 7 7v2M9 4l-6 6 6 6',
+    alert:'M12 8v5m0 3h.01M12 2l10 19H2Z',clock:'M12 7v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+    terminal:'M4 5l7 7-7 7m9 0h7',layers:'m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5m-20 4 10 5 10-5'
+  };
+  function icon(k,n=18) {
+    return '<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="'+(['play','pause'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+  }
+  document.querySelectorAll('i[data-i]').forEach(el=>{el.outerHTML=icon(el.dataset.i)});
+  function btn(label, id, style='plain') {return '<button class="'+style+'" id="'+id+'">'+label+'</button>'}
+  const num = x => BigInt(x).toLocaleString('en-US');
+  const on = (id, fn) => {$(id).onclick=fn};
+  const hidden = (id, v) => {$(id).hidden=v};
+  let item, analysis, selection, trace, outcome, at, timer, toastTimer;
+  let editing=false, reviewing=false, base=null, dirty=false, chapter=0, draft=null;
+  let showingOrders=false;
+  function note(msg) {
+    $('toast').textContent=msg; hidden('toast',false); clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>hidden('toast',true),3400);
+  }
+  function modal(body, action) {
+    const m=$('modal');
+    m.innerHTML=body+'<div class="btns">'+btn(action?'Cancel':'Close','dismiss',action?'outline':'primary')+
+      (action?btn(action[0],'accept','primary'):'')+'</div>';
+    on('dismiss',()=>m.close());
+    if(action) on('accept',()=>{m.close(); action[1]()});
+    m.showModal();
+  }
+  function safe(fn) {
+    if(dirty || (editing && $('editor').value!==item.src))
+      modal('<h2>Replace your changes?</h2><p>Export the current source first if you want to keep a copy.</p>',['Replace',fn]);
+    else fn();
+  }
+  function menu(id,entries,right=false) {
+    const m=$('menu'), r=$(id).getBoundingClientRect();
+    if (!m.hidden && m.dataset.for===id) { m.hidden=true;return; }
+    m.dataset.for=id;
+    m.innerHTML=entries.map((e,i)=>e?'<button data-idx="'+i+'" role="menuitem">'+e[0]+(e[2]?'<small>'+esc(e[2])+'</small>':'')+'</button>':'<hr>').join('');
+    m.hidden=false;
+    m.style.left=Math.max(10,Math.min(innerWidth-m.offsetWidth-10,right?r.right-m.offsetWidth:r.left))+'px';
+    m.style.top=Math.max(8,Math.min(innerHeight-m.offsetHeight-10,r.bottom+7))+'px';
+    m.onclick=e=>{const b=e.target.closest('button');if(b){m.hidden=true;entries[+b.dataset.idx][1]()}};
+  }
+  document.addEventListener('pointerdown',e=>{
+    const m=$('menu');
+    if(!m.hidden&&!m.contains(e.target)&&!$(m.dataset.for).contains(e.target)) m.hidden=true;
+  });
+  function sourceLine(p,n) {return p.src.split('\n')[n-1]?.trim() || ''}
+  function labelActor(i) {return analysis.p.tasks[i].name}
+  function showBench() {
+    hidden('bench',false);hidden('lab',true);hidden('logview',true);$('captures').classList.remove('active');$('home').classList.add('active');$('learn').classList.remove('active');
+    if (location.hash && location.protocol!=='blob:') history.replaceState(null,'',location.href.split('#')[0]);
+  }
+  function load(sample,options={}) {
+    let next;
+    try { next=R.analyze(sample.src,{limit:sample.limit || 40000}) }
+    catch(e) {
+      if(!editing) {
+        if(!item){
+          load(sampleBy('pair'));
+        }
+        showBench();
+        startEdit();
+      }
+      draft=sample;
+      $('fileName').textContent=sample.file;
+      $('editor').value=sample.src;
+      $('insight').innerHTML='<div><b class="err">Input error · line '+(e.line||1)+'</b><p>'+esc(e.message)+'</p></div>';
+      const a=sample.src.split('\n').slice(0,(e.line||1)-1).join('\n').length;
+      $('editor').focus();$('editor').setSelectionRange(a,a);
+      return false;
+    }
+    stop();showBench();
+    analysis=next;
+    draft=null;
+    item={...sample,src:next.p.src};
+    base=options.base||null;dirty=!!options.dirty;
+    editing=reviewing=false;
+    $('sampleName').textContent=item.label;$('fileName').textContent=item.file;
+    const {result:r,twin} = next;
+    $('numbers').innerHTML='<span><b>'+num(r.states)+'</b>states</span>'+
+      '<span><b>'+num(r.passed)+'</b>successful</span>'+
+      '<span class="'+(r.failed!=='0'?'bad':'')+'"><b>'+num(r.failed)+'</b>failing prefixes</span>';
+    if (!r.complete) $('numbers').innerHTML+='<span>Partial search</span>';
+    const first=options.schedule ? 'fixed' : twin ? 'bad' : r.findings.length?'0':'ok';
+    setTrace(first,options.schedule);
+    return true;
+  }
+  function continuation(p,old) {
+    let s=C.start(p), actors=[];
+    for(let i=0;!C.terminal(p,s);i++) {
+      let a=old[i];
+      if(s.t[a]?.mode!=='ready') a=s.t.findIndex(t=>t.mode==='ready');
+      actors.push(a);
+      const next=C.step(p,s,a);
+      if(next.fault) throw new Error('Unexpected failing schedule after repair');
+      s=next.state;
+    }
+    return actors;
+  }
+  function setTrace(key,custom) {
+    stop();
+    displayingOrders(false);
+    const {result:r,twin,p,orders}=analysis;
+    selection=key;
+    const seq=custom || (key.startsWith('order')?orders.rows[+key.slice(5)].schedule:key==='bad'?twin.bad:key==='ok'?(twin?.ok||r.success?.schedule||[]):r.findings[+key].schedule);
+    ({trace,outcome}=C.replay(p,seq));
+    at=trace.length-1;
+    const passing = outcome?.id==='ok';
+    $('status').textContent=passing?(r.status==='pass'?'All paths pass':'Passing trace'):outcome?.title||'Inconclusive';
+    $('verdict').className=passing?'good':outcome?'':'warn';
+    $('mode').innerHTML='';
+    $('ordering').innerHTML='';
+    if(twin){
+      $('mode').innerHTML=btn('One swap','tw',key==='bad'||key==='ok'?'active':'')+btn('Shortest','sh',!isNaN(+key)?'active':'');
+      on('tw',()=>setTrace('bad'));on('sh',()=>setTrace('0'));
+      if(key==='bad'||key==='ok') {
+        const steps=trace.slice(1).map(f=>f.event), swap=twin.index;
+        const last=Math.min(steps.length,Math.max(swap+2,3)), begin=Math.max(0,last-3);
+        $('ordering').innerHTML=steps.slice(begin,last).map(e=>'<span class="ord '+(e.op==='pulse'?'pulse':'')+'" title="'+esc(e.api)+'">'+esc(labelActor(e.actor))+'</span>').join(icon('arrow',15))+
+          btn(icon('swap',16)+'Swap '+(swap+1)+' &amp; '+(swap+2),'switchOrder','');
+        on('switchOrder',()=>setTrace(key==='bad'?'ok':'bad'));
+      }
+    } else if(r.success && r.findings.length) {
+      $('mode').innerHTML=btn('Failing','bad',key!=='ok'?'active':'')+btn('Passing','ok',key==='ok'?'active':'');
+      on('bad',()=>setTrace('0'));on('ok',()=>setTrace('ok'));
+    }
+    $('seek').max=at||1;
+    $('seek').disabled=!at;
+    $('stage').scrollLeft=0;
+    if(orders){
+      if(!twin && !(r.success && r.findings.length)){
+        $('mode').innerHTML=btn('Trace','one','active');
+        on('one',()=>{displayingOrders(false);draw()});
+      }
+      $('mode').insertAdjacentHTML('beforeend',btn('Orders · '+orders.rows.length,'allOrders',''));
+      on('allOrders',()=>displayingOrders(!showingOrders));
+    }
+    panel();draw();
+  }
+  function displayingOrders(value){
+    showingOrders=value;
+    hidden('orders',!value);
+    ['stage','caption','ordering','play'].forEach(k=>hidden(k,value));
+    document.querySelector('.transport').hidden=value;
+    if(!value){
+      $('allOrders')?.classList.remove('active');
+      $('mode').querySelector('[data-was]')?.classList.add('active');
+      return;
+    }
+    stop();
+    const {rows,failures,condition}=analysis.orders;
+    const prev=$('mode').querySelector('.active');
+    if(prev){prev.dataset.was='true';prev.classList.remove('active')}
+    $('allOrders').classList.add('active');
+    const p=analysis.p, start=C.start(p);
+    $('orders').innerHTML='<h2>'+failures+' of '+rows.length+' arrival orders fail</h2><p>'+esc(condition||'Queue all inputs before starting the receiver. Select an order to replay it.')+'</p>'+
+      rows.map((r,i)=>'<button data-order="'+i+'">'+r.order.map(a=>'<span class="ord '+(C.current(p,start,a).op==='pulse'?'pulse':'')+'">'+esc(labelActor(a))+'</span>').join(icon('arrow',14))+
+        '<span class="result '+(r.id==='ok'?'':'bad')+'">'+(r.id==='ok'?icon('check',15)+'Pass':icon('alert',15)+'Fail')+'</span></button>').join('');
+    $('orders').querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>setTrace('order'+b.dataset.order));
+  }
+  function panel() {
+    const {result,fix}=analysis;
+    hidden('editor',!editing);hidden('listing',editing||reviewing);hidden('review',!reviewing);
+    const a=$('actions'), b=$('insight');
+    if(editing) {
+      a.innerHTML=btn('Cancel','cancel')+btn(icon('play',13)+'Check','run','primary');
+      on('cancel',()=>{editing=false;draft=null;$('fileName').textContent=item.file;panel();draw()});
+      on('run',()=>load({...(draft||item),src:$('editor').value},{dirty:true}));
+      b.innerHTML='<div><b>Bounded C fragment</b><p>Check with Ctrl + Enter. The trace stays on the last checked source.</p></div>'+btn('Syntax','syntax','outline');
+      on('syntax',model);
+      return;
+    }
+    if(reviewing) {
+      a.innerHTML=btn(icon('undo',16)+'Back to code','cancel','outline');
+      on('cancel',()=>{reviewing=false;panel();draw()});
+      const rows=[num(fix.check.passed)+' successful schedules, zero faults',fix.evidence.calls+' unchanged input and receive calls',
+        (fix.evidence.retained!=='0'?num(fix.evidence.retained)+' successful schedules preserved':'No prior successful schedules')];
+      $('review').innerHTML='<h2>'+esc(fix.title)+'</h2><p>'+esc(fix.why)+'</p>'+
+        '<div class="diff"><div class="minus">− '+esc(fix.before)+'</div>'+(fix.after?'<div class="plus">+ '+esc(fix.after)+'</div>':'')+'</div>'+
+        '<h3>Checked against the original</h3>'+rows.map(x=>'<div class="checkrow">'+icon('check')+esc(x)+'</div>').join('');
+      b.innerHTML='<div><b>Line '+fix.line+'</b><p>Review the application semantics.</p></div>'+btn('Apply &amp; replay '+icon('arrow'),'apply','primary');
+      on('apply',()=>{
+        const old={...item,selection,dirty,schedule:trace.slice(1).map(f=>f.event.actor)};
+        const schedule=continuation(C.parse(fix.code),old.schedule);
+        load({...item,src:fix.code},{base:old,dirty:true,schedule});
+        play();
+      });
+      return;
+    }
+    a.innerHTML=btn(icon('edit',15)+'Edit','edit','outline');
+    on('edit',startEdit);
+    if(base) {
+      b.innerHTML='<div><b>Repair verified</b><p>Every modeled schedule completes.</p></div>'+btn(icon('undo',16)+'Undo','undo','outline');
+      on('undo',()=>{const prev=base;load(prev,{dirty:prev.dirty});setTrace(prev.selection)});
+    } else if(fix) {
+      b.innerHTML='<div><b>'+esc(fix.title)+'</b><p>Line '+fix.line+' · '+num(fix.check.passed)+' paths pass after this edit</p></div>'+btn('Review fix '+icon('arrow',16),'fix','primary');
+      on('fix',()=>{stop();reviewing=true;panel()});
+    } else {
+      const ok=result.status==='pass';
+      b.innerHTML='<div><b>'+(ok?'Every modeled path completes':result.complete?'Manual review needed':'Search limit reached')+'</b><p>'+
+        (ok?'All receive IDs settled. All channels drained.':result.complete?'No local edit passed all checks.':'Reduce loop bounds or raise the CLI limit.')+'</p></div>'+btn('Details','detail','outline');
+      on('detail',model);
+    }
+    renderLines();
+  }
+  function startEdit() {
+    stop();editing=true;reviewing=false;draft=item;panel();
+    $('editor').value=item.src;$('editor').focus();
+    $('editor').scrollTop=$('listing').scrollTop;
+  }
+  function highlight(line) {
+    const token=/(\/\/.*|\/\*.*?\*\/|"[^"]*"|\b(?:Msg\w+|CHANNEL|TASK|if|else|for|continue|break|return|rcvid_t|struct|int|sizeof|NULL|EOK|\d+)\b)/g;
+    return line.split(token).map((s,i)=>{
+      if(i%2===0) return esc(s);
+      const cls=s[0]==='/'?'comment':s[0]==='"'?'lit':/^\d|NULL|EOK/.test(s)?'num':/^Msg|CHANNEL|TASK/.test(s)?'fn':'kw';
+      return '<span class="'+cls+'">'+esc(s)+'</span>';
+    }).join('');
+  }
+  function renderLines() {
+    const links = {};
+    trace.forEach(({event:e},n)=>{
+      if(!e)return;
+      links[e.line]=n;
+      for(const op of e.local) links[op.line]=n;
+    });
+    if(outcome?.line)links[outcome.line]=trace.length-1;
+    const rows=item.src.split('\n').map((s,i)=>'<div class="line" id="L'+(i+1)+'"'+(links[i+1]?' data-step="'+links[i+1]+'"':'')+'><em>'+(i+1)+'</em><span>'+highlight(s)+'</span></div>').join('');
+    $('listing').innerHTML='<div class="lines">'+rows+'</div>';
+    $('listing').scrollLeft=0;
+  }
+  function focusLine(line,cls) {
+    const el=$('L'+line), wrap=$('listing');
+    if(!el || editing || reviewing) return;
+    el.classList.add(cls);
+    const y=el.getBoundingClientRect().top-wrap.getBoundingClientRect().top;
+    if(y<36||y>wrap.clientHeight-46||cls==='fault') wrap.scrollTop+=y-wrap.clientHeight*.39;
+  }
+  function describe(e) {
+    if(!e) return 'All tasks start ready. Dashed lines mark each task’s lifetime.';
+    const d=e.delivery;
+    if(d) return labelActor(d.receiver)+(d.token?' accepts a request from '+labelActor(d.sender)+'. The sender now waits for a reply.':' receives a pulse from '+labelActor(d.sender)+'. The receive ID is zero.');
+    const a=labelActor(e.actor);
+    if(e.op==='send')return a+' queues a request on '+e.ch+' and enters SEND.';
+    if(e.op==='pulse')return a+' posts a pulse on '+e.ch+' and keeps running.';
+    if(e.op==='receive')return a+' waits for input on '+e.ch+'.';
+    if(e.client!==undefined)return a+(e.error?' returns '+e.error+' to ':' replies to ')+labelActor(e.client)+'.';
+    return e.api+' in '+a+'.';
+  }
+  function draw() {
+    if($('bench').hidden || showingOrders || !trace)return;
+    const total=trace.length-1, e=trace[at].event;
+    const end=at===total && outcome;
+    const issue=end&&end.id!=='ok'?outcome:null;
+    const l=issue?.line||e?.line;
+    $('position').textContent=at+' / '+total;
+    $('seek').value=at;$('seek').style.setProperty('--done',(100*at/(total||1))+'%');
+    $('play').disabled=!total;$('back').disabled=!at;$('next').disabled=at===total;
+    $('caption').className=issue?'fault':end?'clear':'';
+    const desc=issue?issue.message:end?'All tasks finished. Every request in this trace was settled.':!outcome&&!total?'No terminal path found within the state limit.':describe(e);
+    $('caption').innerHTML=(l?btn('L'+l,'goLine',''):'')+'<span>'+esc(desc)+'</span>';
+    if(l) on('goLine',()=>{if(reviewing){reviewing=false;panel()} focusLine(l,issue?'fault':'active')});
+    if(!editing&&!reviewing) {
+      document.querySelectorAll('.line.active,.line.fault,.line.path,.line.ok').forEach(el=>el.className='line');
+      if(e) {
+        for(const op of e.local) if(op.test && op.taken) $('L'+op.line)?.classList.add('path');
+        if(e.delivery)$('L'+e.delivery.line)?.classList.add('path');
+      }
+      focusLine(l||1,issue?'fault':end?'ok':'active');
+    }
+    RSFlow.draw({p:analysis.p,trace,at,outcome,host:$('stage')});
+  }
+  function stop() {
+    clearInterval(timer); timer=null; $('play').innerHTML=icon('play',18);
+    $('play').setAttribute('aria-label','Replay');
+  }
+  function move(n) {stop();at=Math.max(0,Math.min(n,trace.length-1));draw()}
+  function play() {
+    if(timer){stop();return}
+    if(at===trace.length-1)at=0;
+    $('play').innerHTML=icon('pause');$('play').setAttribute('aria-label','Pause');draw();
+    timer=setInterval(()=>{at++;draw();if(at>=trace.length-1)stop()},850);
+  }
+  on('play',play);on('next',()=>move(at+1));on('back',()=>move(at-1));
+  $('seek').oninput=e=>move(+e.target.value);
+  on('listing',e=>{const line=e.target.closest('[data-step]');if(line)move(+line.dataset.step)});
+  function inspect(actor) {
+    stop();
+    const {p}=analysis, s=trace[at].state, t=s.t[actor], op=C.current(p,s,actor);
+    const vars=Object.entries(t.vars).map(([key,val])=>{
+      const sender=val?C.source(val):null, task=s.t[sender];
+      const live=task?.mode==='reply' && task.pc+1+sender*256===val;
+      return '<div class="checkrow"><code>'+esc(key)+'</code><span>'+(val?esc(labelActor(sender))+' · '+(live?'awaiting reply':'settled'):'0')+'</span></div>';
+    }).join('');
+    const waiting=s.t.map((v,a)=>v.mode==='reply'&&v.owner===actor?esc(labelActor(a)):null).filter(Boolean);
+    const inbox=p.channels.map((ch,i)=>s.queues[i].length?'<div class="checkrow"><code>'+esc(ch)+'</code><span>'+
+      s.queues[i].map(r=>esc(labelActor(r.sender))+(r.token?'':' (pulse)')).join(' → ')+'</span></div>':'').join('');
+    modal('<h2>'+esc(labelActor(actor))+' · '+t.mode.toUpperCase()+'</h2>'+
+      (t.mode==='done'?'<p>This task has returned.</p>':t.mode==='ready'&&!C.api[op.op]?'<p>Execution stopped at a protocol fault.</p>':'<p>'+(t.mode==='ready'?'Next call':'Blocked call')+' at line '+op.line+'<br><code>'+esc(sourceLine(p,op.line))+'</code></p>')+
+      (t.mode==='reply'?'<p>Request received by <b>'+esc(labelActor(t.owner))+'</b>.</p>':'')+
+      (waiting.length?'<p>Clients waiting for this task to reply · '+waiting.join(', ')+'</p>':'')+
+      (vars?'<h3>Local receive IDs</h3>'+vars:'')+(inbox?'<h3>Channel queues</h3>'+inbox:'')+
+      '<p></p>');
+  }
+  on('stage',e=>{
+    const row=e.target.closest('[data-n]'),actor=e.target.closest('[data-actor]');
+    if(row)move(+row.dataset.n);
+    else if(actor)inspect(+actor.dataset.actor);
+  });
+  $('stage').onkeydown=e=>{
+    const actor=e.target.closest('[data-actor]');
+    if(actor && ['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();inspect(+actor.dataset.actor);}
+  };
+  on('sample',()=>menu('sample',samples.map(s=>[icon('layers',16)+esc(s.label),()=>safe(()=>load(s)),s.file])));
+  on('verdict',()=>{
+    const {result:r}=analysis;
+    menu('verdict',[...r.findings.map((f,i)=>[esc(f.title+' · '+labelActor(f.client??f.actor)),()=>setTrace(String(i)),'L'+f.line]),
+      ...(r.success?[[icon('check',16)+'Passing trace',()=>setTrace('ok')]]:[]),null,['Search details',model]]);
+  });
+  function download(s,name) {
+    const url=URL.createObjectURL(new Blob([s],{type:'application/octet-stream'}));
+    const a=document.createElement('a');a.href=url;a.download=name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }
+  on('export',()=>{
+    const {p,result,fix}=analysis;
+    const seq=trace.slice(1).map(f=>f.event.actor), stem=item.file.replace(/\.c$/i,'');
+    if(editing){download($('editor').value,(draft||item).file);return}
+    menu('export',[
+      [icon('code')+'Current C slice',()=>download(p.src,stem+'.c')],
+      [icon('terminal')+'QNX 8.0 test',()=>download(RSTarget.emit(p,seq),stem+'.qnx.c')],
+      ...(fix?[[icon('check')+'Patched C slice',()=>download(fix.code,stem+'.fixed.c')]]:[]),
+      [icon('wave')+'Trace &amp; findings',()=>download(JSON.stringify({format:'replylab/1',source:p.src,schedule:seq,outcome,trace,result},null,2)+'\n',stem+'.trace.json')]
+    ],true);
+  });
+  on('openFile',()=>safe(()=>$('file').click()));
+  $('file').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';
+    if(!f)return;
+    if(f.size>65536){note('Choose a C slice under 64 KiB.');return}
+    const src=await f.text();
+    load({key:'local',file:f.name,label:f.name,src});
+  };
+  function model() {
+    stop();
+    const r=analysis.result;
+    modal('<h2>What the checker proves</h2><p>'+num(r.states)+' states · '+num(r.edges)+' transitions · '+num(r.schedules)+' terminal paths counted. '+(r.complete?'The finite search closed.':'The search stopped at its limit. Counts are partial.')+'</p>'+
+      '<p>One step starts one kernel call. Equal-priority tasks interleave freely. The model uses private fixed-priority channels, FIFO queues for messages, pulses and waiting receivers, fresh symbolic IDs and successful IPC delivery. A fault ends a path immediately. Counts are not probabilities.</p>'+
+      '<h3>Accepted source</h3><p>Start with <code>#include "replylab.h"</code>. Declare <code>CHANNEL(x);</code> and <code>TASK(name) { … }</code>. Use <code>x_ch</code> to receive and <code>x_co</code> to send. Declare a <code>struct _pulse</code> buffer and initialized <code>rcvid_t</code> locals.</p>'+
+      '<p>Supported calls are MsgSend, MsgSendPulse, MsgReceive, MsgReply and MsgError with the sample arguments. Use ID copies, comparisons to zero, braced if/else and constant for loops up to 32 iterations. Up to eight tasks and eight channels.</p>'+
+      '<h3>Limits</h3><p>This checks the extracted protocol. It does not model timing, priorities, timeouts, external clients, shared state, payload logic, kernel errors or numeric ID reuse. Recheck application semantics and test on your target.</p>'+
+      '<p><a target="_blank" rel="noreferrer" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreceive.html">QNX 8.0 · MsgReceive reference ↗</a></p>');
+  }
+  on('model',model);
+  on('home',()=>{showBench();draw()});
+  on('learn',()=>lesson(chapter));
+  let captureInput=null;
+  function captureView(which='before',offset=0) {
+    const data=which==='local'?captureInput.text:RSCaptures[which];
+    let r;
+    try{r=RSAudit.audit(data)}catch(e){modal('<h2>Could not read capture</h2><p>'+esc(e.message)+'</p>');return}
+    stop();hidden('bench',true);hidden('lab',true);hidden('logview',false);
+    $('captures').classList.add('active');$('home').classList.remove('active');$('learn').classList.remove('active');
+    const detail=r.status==='balanced'?'All recorded requests received a reply or an error.':
+        !r.complete?'The log ends with incomplete evidence. An open ID alone cannot prove a hang.':'Review the open requests and failed calls at the session boundary.';
+    const source=which==='local'?captureInput.name:'Linux pthread test double';
+    const label=r.status==='balanced'?'Balanced':r.status==='unknown'?'Incomplete capture':'Needs review';
+    const per=40, rows=r.rows.slice(offset,offset+per);
+    const file=e=>esc(e.file)+':'+e.line;
+    const cards=rows.map(row=>{
+      const {receive:q,settle:t,status}=row;
+      const pulse=status==='pulse',ok=!!t;
+      return '<div class="receipt '+(ok?'closed':pulse?'tick':'open')+'"><div><b>'+esc(q.op)+'</b><code>'+file(q)+'</code></div>'+
+        '<div class="bridge"><span>'+(pulse?'pulse':q.op==='RECV_ERR'?'errno '+q.id:'rcvid '+q.id)+'</span></div>'+
+        '<div><b>'+(ok?t.op:pulse?'No reply':esc(status.toUpperCase()))+'</b><code>'+(t?file(t):pulse?'expected':'check log')+'</code></div>'+
+        '<div class="thread">T'+esc(q.thread)+(t&&t.thread!==q.thread?' → T'+esc(t.thread):'')+'</div></div>';
+    }).join('');
+    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Reply ledger</h1><span class="badge '+(r.status==='balanced'?'good':'')+'">'+label+'</span></div><div class="btns">'+btn('Get probe','probe','outline')+btn(icon('folder')+'Open log','openLog','primary')+'<input type="file" hidden id="logFile"></div></div>'+
+      '<div class="ledger"><section><div class="logbar"><div class="btns">'+['before','after',...(captureInput?['local']:[])].map(k=>btn(k==='before'?'Before':k==='after'?'After':'My log','log'+k,k===which?'primary':'plain')).join('')+'</div><span>'+esc(source)+'</span></div>'+
+      '<div class="receipts">'+(cards||'<p>Empty session</p>')+'</div>'+
+      (r.rows.length>per?'<div class="btns">'+btn('Previous','earlier')+(offset+1)+' – '+(offset+rows.length)+btn('Next','later')+'</div>':'')+
+      '<div class="logfoot">'+esc(detail)+(r.problems.length?' '+esc(r.problems[0].reason)+'.':'')+'</div></section>'+
+      '<aside><h2>Recorded calls</h2>'+[[r.received,'Requests'],[r.settled,'Settled'],[r.pulses,'Pulses'],[r.open,'Open IDs'],[r.errors,'Call errors']].map(([x,k])=>'<div><span>'+k+'</span><b>'+x+'</b></div>').join('')+
+      btn('View records '+icon('arrow'),'viewRecords','outline')+'</aside></div>';
+    on('logbefore',()=>captureView('before'));on('logafter',()=>captureView('after'));
+    if(captureInput)on('loglocal',()=>captureView('local'));
+    if($('earlier')){
+      $('earlier').disabled=!offset;$('later').disabled=offset+per>=r.rows.length;
+      on('earlier',()=>captureView(which,offset-per));on('later',()=>captureView(which,offset+per));
+    }
+    on('probe',()=>modal('<h2>Trace an existing C service</h2><p>Include <code>replylab_probe.h</code> after system headers in each unit that calls MsgReceive, MsgReply or MsgError. Define <code>REPLYLAB_IMPLEMENTATION</code> before the include in exactly one unit.</p>'+
+      '<p>Call <code>replylab_begin()</code> before the workers start and <code>replylab_end()</code> after they finish. Redirect standard error to a file. Open one session here.</p><p>This debug probe adds synchronous logging overhead. It records receive IDs, call sites, process and thread IDs, and monotonic time. Message contents stay out of the log.</p>',
+      ['Download header',()=>download(RSNative.probe,'replylab_probe.h')]));
+    on('viewRecords',()=>modal('<h2>'+esc(source)+'</h2><pre class="records">'+esc(data.slice(0,6000))+'</pre>', ['Save log',()=>download(data,which+'.rlp')]));
+    on('openLog',()=>$('logFile').click());
+    $('logFile').onchange=async e=>{
+      const file=e.target.files[0];if(!file)return;
+      if(file.size>16777216){note('Use a capture under 16 MiB.');return}
+      const local={name:file.name,text:await file.text()};
+      try{RSAudit.audit(local.text)}catch(err){note(err.message);e.target.value='';return}
+      captureInput=local;captureView('local');
+    };
+  }
+  on('captures',()=>captureView(captureInput?'local':'before'));
+  function sampleBy(key){return samples.find(s=>s.key===key)}
+  function lesson(n) {
+    if(location.hash!=='#codelab' && location.protocol!=='blob:')history.replaceState(null,'','#codelab');
+    hidden('logview',true);$('captures').classList.remove('active');
+    stop();chapter=n;hidden('bench',true);hidden('lab',false);
+    $('home').classList.remove('active');$('learn').classList.add('active');
+    const lessons=[
+      ['The contract','Who owes a reply?','pair',
+        '<p>A camera and a lidar each send a frame to one fusion task. Both clients call <code>MsgSend</code>. Each waits until the server acknowledges its request. The timer uses <code>MsgSendPulse</code> on the same channel to signal a tick.</p>'+
+        '<pre>rcvid_t id = MsgReceive(frames_ch, &amp;packet,\\n                        sizeof packet, NULL);</pre>'+
+        '<p>On QNX 8.0 a message returns a positive receive ID. Keep it until you call <code>MsgReply</code> or <code>MsgError</code> exactly once. A pulse returns zero and needs neither. On an actual target also handle errors such as −1.</p>'+
+        '<h3>Which value must be settled?</h3>', ['0','A positive ID','−1'],1,'A positive ID identifies the blocked sender. Losing the final copy can strand that sender.'],
+      ['Break the pair','Move the tick by one call','pair',
+        '<p>Open the experiment. Replay until the fusion task accepts the first frame. Watch the camera move from SEND to REPLY. Now let the timer pulse arrive before the second frame.</p>'+
+        '<pre>if (id == 0) {\\n    pending = 0;\\n    continue;\\n}</pre>'+
+        '<p>Select <b>Swap 2 &amp; 3</b>. The messages are unchanged, but the new order allows the pair to settle before the tick. Select <b>Shortest</b> to see how few calls suffice to lose the ID.</p>'+
+        '<h3>Which call erases the last live copy?</h3>', ['MsgSend','The reset on line 23','MsgReply'],1,'The tick carries no receive ID. Clearing pending throws away an unrelated obligation.'],
+      ['Repair','Keep the pending request','pair',
+        '<p>Return to the failing order. Click <b>Edit</b>, delete just the assignment on line 23 and press <b>Check</b>. Alternatively use <b>Review fix</b> to compare the two versions before applying.</p>'+
+        '<pre>if (id == 0) {\\n    continue;\\n}</pre>'+
+        '<p>Expect 104 successful schedules and zero failing prefixes. The repair also preserves the original 76 successful schedules. For a service that intentionally cancels an outstanding request, send an explicit <code>MsgError</code> first and design a policy for the unpaired frame.</p>'+
+        '<h3>Is one successful replay enough?</h3>', ['Yes','No'],1,'The original has 76 successful schedules. A single green trace can hide the broken order.'],
+      ['Transfer','Break a nested wait','cycle',
+        '<p>The renderer sends to the indexer. The indexer sends back on another channel before releasing the renderer. Neither task can enter the next receive. Open the nested callback example and find the first send that cannot finish.</p>'+
+        '<pre>MsgReply(job, EOK, NULL, 0);\\nMsgSend(preview_co, "A", 2, NULL, 0);</pre>'+
+        '<p>Try this reordering if the contract allows early acknowledgement. Check for four passing schedules. If the caller needs a completed thumbnail, redesign the interface to use a separate worker or completion event.</p>'+
+        '<h3>What changes when the reply moves?</h3>', ['Only speed','The service contract may change'],1,'A successful IPC check cannot establish what an acknowledgement means to the application.'],
+      ['On target','Turn an order into a QNX test','pair',
+        '<p>Open the pairing experiment, select the failing order, then <b>Export → QNX 8.0 test</b>. With a licensed QNX SDP 8.0 environment on a development host, build the exported source for an x86-64 target.</p>'+
+        '<pre>qcc -Vgcc_ntox86_64 -std=gnu11 \\\\n    -o pair pair.qnx.c</pre>'+
+        '<p>Transfer the binary to a QNX 8.0 x86-64 target and run <code>./pair</code>. For a single reader with one channel a gate admits one producer at a time until the real receive returns. Inspect the logged positive ID, the zero and any missing reply. The watchdog exits with 124 if execution exceeds five seconds. A timeout alone is inconclusive.</p>'+
+        '<p>Repeat after applying the fix. Check for two replies and all four tasks finishing. The portable checker runs on the host independently of this optional experiment.</p>'+
+        '<h3>Which API creates the channel?</h3>', ['ConnectAttach','ChannelCreate'],1,'ConnectAttach creates a connection to an existing channel. The generated test uses a side channel for the connection.'],
+      ['Challenge','Fix a display service','pulse',
+        '<p>One sensor client and one clock share a channel. The display receives twice and tries to reply to both. Keep both receives, acknowledge the sensor with MsgReply, and let the pulse pass without a reply.</p>'+
+        '<textarea id="exercise" spellcheck="false" aria-label="Challenge source"></textarea><div id="grade"></div>',
+        [],0,'']
+    ];
+    const [title,h,key,body,answers,correct,why]=lessons[n];
+    $('lab').innerHTML='<section class="lesson"><div class="chapters">'+lessons.map((entry,i)=>'<button data-c="'+i+'" class="'+(n===i?'active':'')+'"><span>0'+(i+1)+'</span>'+entry[0]+'</button>').join('')+
+      '</div><article><h1>'+h+'</h1>'+body.replaceAll('\\n','\n')+
+      '<div class="quiz">'+answers.map((s,i)=>'<button class="outline" data-q="'+i+'">'+s+'</button>').join('')+'</div><p id="answer" aria-live="polite"></p>'+
+      '<div class="btns">'+btn(n===5?'Check my fix':'Open experiment '+icon('arrow'),'experiment','primary')+
+      (n===5?btn('Hint','hint','outline'):'')+btn(n===5?'Start over':'Next lesson '+icon('arrow'),'advance','outline')+'</div></article></section>';
+    $('lab').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>lesson(+b.dataset.c));
+    $('lab').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('answer').textContent=(+b.dataset.q===correct?'Correct. ':'Try again. ')+why});
+    on('advance',()=>lesson((n+1)%lessons.length));
+    on('experiment',()=>safe(()=>load(sampleBy(key))));
+    if(n===5){
+      const original=sampleBy(key).src;
+      $('exercise').value=window.exerciseDraft??original;
+      $('exercise').oninput=()=>{window.exerciseDraft=$('exercise').value;$('grade').replaceChildren()};
+      on('hint',()=>{$('grade').textContent='When key is zero, skip MsgReply. You can put a braced if block around just that call.'});
+      on('experiment',()=>{
+        const src=$('exercise').value;
+        const grade=$('grade');
+        try{
+          const p=C.parse(src), a=C.explore(p,{limit:3000}), originalProgram=C.parse(original);
+          const w=R.workload(p);
+          if(!w||JSON.stringify(w)!==JSON.stringify(R.workload(originalProgram))){
+            grade.textContent='Keep the sensor, clock and both receive calls unchanged. Edit the reply logic.';return;
+          }
+          if(a.status!=='pass'){grade.textContent=a.findings.length?'Line '+a.findings[0].line+' · '+a.findings[0].message:'Search incomplete. Simplify the loop.';return}
+          const schedules=R.orders(p);
+          const replies=schedules?.rows.every(row=>C.replay(p,row.schedule).trace.filter(f=>f.event?.op==='reply'&&f.event.client===0).length===1);
+          if(!replies){grade.textContent='The protocol terminates. The sensor also needs a successful reply.';return}
+          grade.innerHTML='<b>Passed · '+num(a.passed)+' schedules, both input orders.</b> '+btn('Inspect in workbench '+icon('arrow',14),'inspectFix','plain');
+          on('inspectFix',()=>safe(()=>load({...sampleBy(key),src},{dirty:true})));
+        } catch(e){grade.textContent='Line '+(e.line||1)+' · '+e.message}
+      });
+    }
+    window.scrollTo(0,0);
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape')hidden('menu',true);
+    if($('modal').open || !$('menu').hidden || $('bench').hidden || showingOrders)return;
+    if(editing){if((e.ctrlKey||e.metaKey)&&e.key==='Enter')$('run').click();return}
+    if(e.target.matches('input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(at+(e.key==='ArrowRight'?1:-1))}
+    if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
+  });
+  const hash=location.hash;
+  load(samples[0]);
+  if(hash==='#codelab') lesson(0);
+  if(hash==='#captures') captureView();
+  new ResizeObserver(()=>{if(!$('bench').hidden)draw()}).observe($('stage'));
+})();

@@ -1,0 +1,17 @@
+{
+  "name": "replylab",
+  "version": "1.0.0",
+  "description": "Explore message-passing interleavings in finite QNX 8.0 C protocols",
+  "license": "MIT",
+  "private": true,
+  "bin": { "replylab": "cli.js" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node scripts/build.js",
+    "check": "node cli.js check examples/pair.c",
+    "differential": "node test/differential.js",
+    "matrix": "node test/differential.js --matrix",
+    "integration": "node test/integration.js"
+  },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,9 @@
+out/
+delivery/
+.tmp/
+node_modules/
+*.pyc
+__pycache__/
+*.log
+*.sarif
+.DS_Store

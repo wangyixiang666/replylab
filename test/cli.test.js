@@ -1,0 +1,45 @@
+'use strict';
+const {test}=require('node:test');
+const A=require('node:assert/strict');
+const cp=require('node:child_process');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const run=(...args)=>cp.spawnSync(process.execPath,['cli.js',...args],{cwd:root,encoding:'utf8'});
+test('CI distinguishes clean, broken, invalid and incomplete',()=>{
+  A.equal(run('check','examples/workers.c').status,0);
+  A.equal(run('check','examples/duplicate.c').status,1);
+  A.equal(run('check','package.json').status,2);
+  A.equal(run('check','examples/pair.c','--limit','1').status,3);
+  A.equal(run('audit','evidence/before.rlp').status,3);
+  A.equal(run('audit','evidence/after.rlp').status,0);
+});
+test('evidence bundle includes replayable trace, SARIF and same gated inputs',()=>{
+  const out=path.join(root,'out');
+  fs.mkdirSync(out,{recursive:true});
+  const dir=fs.mkdtempSync(path.join(out,'cli-'));
+  const pair='examples/pair.c';
+  const r=run('check',pair,'--out',dir,'--json');
+  A.equal(r.status,1);
+  const o=JSON.parse(r.stdout);
+  A.equal(o.result.failed,'18');
+  const read=f=>fs.readFileSync(path.join(dir,f),'utf8');
+  A.equal(JSON.parse(read('results.sarif')).runs[0].results[0].locations[0].physicalLocation.region.startLine,23);
+  A.match(read('index.html'),/replylab/);
+  A.match(read('before.c'),/rl_order\[\] = \{0, 2\}/);
+  A.match(read('after.c'),/rl_order\[\] = \{0, 2\}/);
+  A.equal(run('check',pair,'--out',dir).status,2);
+  A.equal(run('compare',pair,path.join(dir,'patched.slice.c')).status,0);
+  A.equal(run('replay',path.join(dir,'trace.json')).status,0);
+  const forged=JSON.parse(read('trace.json'));forged.outcome.id='ok';
+  fs.writeFileSync(path.join(dir,'edited.json'),JSON.stringify(forged));
+  A.equal(run('replay',path.join(dir,'edited.json')).status,2);
+});
+test('offline bundle is reproducible and protects script boundaries',()=>{
+  const build=require('../scripts/build');
+  const src=fs.readFileSync(path.join(root,'examples/workers.c'),'utf8')+'\n// </script><img src=x onerror=alert(1)>';
+  const html=build({name:'<input>',src});
+  A.equal((html.match(/<\/script>/g)||[]).length,1);
+  A.ok(!html.includes('<img src=x'));
+  A.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/\r\n/g,'\n'),build());
+});

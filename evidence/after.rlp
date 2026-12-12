@@ -1,0 +1,8 @@
+# ReplyLab Linux pthread test double. Normalized PID, TIDs, time origin.
+RLP1 1 1 1 0 BEGIN 0 0 -
+RLP1 2 1 2 301652 RECV 1 21 slice.c
+RLP1 3 1 2 614621 PULSE 0 21 slice.c
+RLP1 4 1 2 851895 RECV 2 21 slice.c
+RLP1 5 1 2 960033 REPLY 1 28 slice.c
+RLP1 6 1 2 1105101 REPLY 2 29 slice.c
+RLP1 7 1 1 1868039 END 0 0 -

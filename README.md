@@ -1,0 +1,79 @@
+![ReplyLab. Will every request get a reply?](media/banner.png)
+
+# ReplyLab
+
+**Find the one ordering that strands a QNX 8.0 client.** ReplyLab is an offline host tool for developers who write message-passing services. It explores a finite C protocol, shows a shortest failure beside the source, tests local edits and exports a C experiment for the target.
+
+[Open ReplyLab](https://wangyixiang666.github.io/replylab/) · [Interactive codelab](https://wangyixiang666.github.io/replylab/#codelab) · [Tutorial](docs/codelab.md) · [Model](docs/model.md) · [Evidence](evidence/README.md) · [QNX target guide](docs/target.md)
+
+## A bug you can see in a minute
+
+Download the repository and double-click **[index.html](index.html)**. The complete workbench runs in a browser with no installation, server, credentials, QNX license or network requests.
+
+1. In **Sensor pairing**, two clients send frames to a fusion task. A timer pulse lands between them. The highlighted assignment erases the only saved receive ID for the first client.
+2. Click **Swap 2 & 3**. The same source now finishes. Open **Orders · 6** to see exactly which two orders fail.
+3. Select a failing order, then **Shortest**. Just four calls suffice. Click a thread name to inspect its receive IDs and wait state.
+4. Select **Review fix** and **Apply & replay**. Both clients get a reply. The checker also verifies the other orders and the previously successful schedules.
+
+![ReplyLab showing the failing C assignment and the blocked camera](media/workbench.png)
+
+A green trace says something about one execution. **All paths pass** requires closing the reachable state graph under the [stated assumptions](docs/model.md). The checker rejects unsupported syntax. A state limit never yields a passing result.
+
+## What runs where
+
+| Component | Runtime | Purpose |
+| --- | --- | --- |
+| Workbench | Modern desktop browser | Edit a [bounded C slice](examples/pair.c), inspect schedules, compare a proposed fix and inspect captures |
+| CLI | Node.js 22 or 24, built-ins only | Gate a build, export SARIF, reproduce a trace and compare two versions |
+| C oracle | Linux with GCC and glibc | Independently enumerate executions of compiled C with an IPC test double |
+| Recording header | QNX 8.0 C service | Instrument direct MsgReceive, MsgReply and MsgError calls in an existing codebase |
+| Exported experiment | QNX SDP 8.0, x86-64 QNX OS target | Exercise the real kernel calls with a generated pthread driver |
+
+The host application and both Linux test harnesses were run during development. The optional native experiment has **not** been compiled with qcc or run on QNX. No QNX SDK, kernel, proprietary headers or binaries are distributed here.
+
+## CLI and build
+
+Use a terminal in the repository. The first command below **intentionally exits 1** to demonstrate the bug. Choose a new output directory each time.
+
+```sh
+node cli.js check examples/pair.c --out out/incident
+node cli.js replay out/incident/trace.json
+node cli.js check out/incident/patched.slice.c
+node cli.js compare examples/pair.c out/incident/patched.slice.c
+node cli.js audit evidence/after.rlp
+```
+
+The bundle includes an offline HTML report, the state counts and proposed edit in JSON, a replayable schedule, SARIF 2.1.0 diagnostics, a patched slice if a candidate passes, and standalone target experiments. The CLI reads source as data. It does not execute input C.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Check passed, comparison accepted, trace reproduced or capture balanced |
+| 1 | Protocol finding, rejected comparison or a closed capture needing review |
+| 2 | Invalid input or command error |
+| 3 | No definitive verdict within the search limit or incomplete capture |
+
+A successful **replay** confirms reproduction, even when the reproduced event is a fault. Use **check** to gate CI. Add `--limit 80000` for a larger graph, or `--json` for machine-readable output.
+
+```sh
+node scripts/build.js
+npm test
+```
+
+The build regenerates the single-file workbench from the source, examples, target templates and recorded fixtures. There is no dependency installation step. For optional compiled checks and the browser test, see [reproduction instructions](evidence/README.md).
+
+## Why QNX matters
+
+A QNX client can be **SEND**-blocked before delivery and **REPLY**-blocked afterwards. A waiting receiver allows direct delivery. A pulse shares the same channel but returns zero to the receiver. That combination makes it possible to discard the only reference to a waiting client while handling an unrelated timer notification.
+
+* [The transition system](src/checker.js) implements queued and immediate delivery, per-request obligations, aliases, settlement and finite quiescence.
+* [The contrast and repair search](src/repair.js) changes the order of two enabled calls and rejects candidate edits that alter the fixed input workload or any previously successful observable schedule.
+* [The QNX driver](src/target.js) creates private, fixed-priority channels and side-channel connections. [Its admission gate](native/capture.h) can reproduce an observed delivery prefix without guessed sleep intervals.
+* [The probe](native/replylab_probe.h) and [capture reader](src/audit.js) provide a path for services outside the finite fragment. No message payloads are recorded.
+
+For the kernel contracts, see the QNX 8.0 references for [MsgSend](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgsend.html), [MsgReceive](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreceive.html), [MsgSendPulse](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgsendpulse.html), [MsgReply](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreply.html) and [MsgError](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgerror.html).
+
+## Scope and license
+
+The protocol model abstracts timing, data and kernel errors. Use it for protocol review and regression testing. A passing check cannot establish deadlines, payload correctness or production safety.
+
+[MIT](LICENSE). This independent tool was developed with AI coding assistance. The finite model, generated code and measurements are available for inspection.
