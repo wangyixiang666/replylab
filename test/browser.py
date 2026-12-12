@@ -131,10 +131,28 @@ def run():
         assert json.loads((OUT/'pair.trace.json').read_text())['outcome']['id']=='RL01'
         click('#captures')
         assert 'Incomplete capture' in text('#logview')
+        assert 'QNX 8.0.0 x86_64' in text('#sourcePicker')
+        def source(label):
+            click('#sourcePicker')
+            page.locator('#menu').get_by_text(label).click()
+            assert label in text('#sourcePicker')
+        source('Linux pthread test double')
+        assert page.url.endswith('#host-captures')
+        source('QNX 8.0.0 x86_64')
+        assert page.url.endswith('#captures')
         click('#runs')
         assert page.locator('[data-run]').count()==12
         assert page.locator('.studyRow .timed').count()==2
-        assert 'Linux pthread test double' in text('.runPlatform')
+        assert 'QNX 8.0.0 x86_64' in text('.runPlatform')
+        click('[data-run="6"]')
+        source('Linux pthread test double')
+        assert page.url.endswith('#host-runs/4-before')
+        with page.expect_download() as h:
+            click('#studyFile')
+        assert json.loads(h.value.path().read_text())==json.loads((ROOT/'evidence/order-study.json').read_text())
+        source('QNX 8.0.0 x86_64')
+        assert page.url.endswith('#runs/4-before')
+        click('[data-run="2"]')
         shot('runs')
         click('#theme')
         shot('light-runs')
@@ -142,7 +160,7 @@ def run():
         with page.expect_download() as d:
             click('#studyFile')
         study=json.loads(d.value.path().read_text())
-        assert study==json.loads((ROOT/'evidence/order-study.json').read_text())
+        assert study==json.loads((ROOT/'evidence/qnx/order-study.json').read_text())
         click('#repeatStudy')
         shot('repeat-study')
         with page.expect_download() as d:

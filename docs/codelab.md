@@ -79,7 +79,7 @@ node cli.js replay out/lesson/trace.json
 node cli.js compare examples/pair.c out/lesson/patched.slice.c
 ```
 
-The replay confirms the saved failing prefix. The comparison checks the proposed change. For a target experiment, choose **Export → QNX test pair** from the initial camera-first failure. [Build both generated C experiments](target.md) and inspect their logs in **Captures**. The two included example logs came from Linux test doubles. Use your own target logs to verify on QNX.
+The replay confirms the saved failing prefix. The comparison checks the proposed change. For a target experiment, choose **Export → QNX test pair** from the initial camera-first failure. [Build both generated C experiments](target.md) and inspect their logs in **Captures**. The two example logs default to QNX OS 8.0.0 in QEMU. Open the [serial transcript](../evidence/qnx/serial.txt) at `RL-TIDS`. Which threads were waiting for the server? Compare those rows with the two `return 0` lines in the repaired run. Use the platform selector to repeat the exercise with Linux recordings.
 
 For a stronger test, [repeat all six orders](order-study.md) using **Captures → 12 runs → Repeat**. Predict which two runs should time out before opening the records. Check whether the server finished in each case. If the watchdog fired before the server completed, a slow process is still a possible explanation.
 

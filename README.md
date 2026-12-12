@@ -24,7 +24,9 @@ A green trace says something about one execution. **All paths pass** requires cl
 
 Move the timer to the first or last slot. Then reverse the order of the sensors. [Inspect all twelve runs](https://wangyixiang666.github.io/replylab/#runs/2-before) to see which clients returned in each compiled experiment. The unmodified service finished in four of six orders. Both timeouts put the pulse in the middle. With the reset removed, both sensors received replies in every order.
 
-Each cell links to the recorded events, a model replay and the exact C sources. The included runs use a Linux pthread test double. [Repeat the study](docs/order-study.md) on Linux or build the same sources for a QNX 8.0 target.
+**Recorded on QNX OS 8.0.0 in QEMU.** In the [separate test pair](evidence/qnx/serial.txt), `pidin` caught threads 2 and 3 in REPLY after the server had finished. Both sends returned zero in the repaired program. [Rebuild the image](docs/serial.md) or check the original transcript with `node scripts/serial.js evidence/qnx/serial.txt`.
+
+Each cell links to the recorded events, a model replay and the exact C sources. Use the platform selector to compare the [Linux pthread recordings](https://wangyixiang666.github.io/replylab/#host-runs/2-before) for the same order. [Repeat the study](docs/order-study.md) with your own runs.
 
 **Bring your own results.** In the table, select **Repeat → Download QNX kit**. Build the twelve programs with QNX SDP 8.0 and run the included shell script on a QNX 8.0 x86-64 target. Select the 14 files from its `records` folder together. ReplyLab checks sender order, replies, client returns and process exits locally. If a run differs, inspect that log before drawing a conclusion.
 
@@ -38,7 +40,7 @@ Each cell links to the recorded events, a model replay and the exact C sources. 
 | Recording header | QNX 8.0 C service | Instrument direct MsgReceive, MsgReply and MsgError calls in an existing codebase |
 | Exported experiment | QNX SDP 8.0, x86-64 QNX OS target | Exercise the real kernel calls with a generated pthread driver |
 
-The host application and both Linux test harnesses were run during development. The optional native experiment has **not** been compiled with qcc or run on QNX. No QNX SDK, kernel, proprietary headers or binaries are distributed here.
+We built 14 C programs with QNX SDP 8.0 `qcc` for x86-64 and ran them in a two-CPU QNX guest. The six arrival orders exercise kernel IPC. The 104 schedules below belong to the bounded host model and compiled Linux oracle. This repository contains only project code, assets and results. The SDK and boot image stay on the developer’s machine.
 
 ## CLI and build
 

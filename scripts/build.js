@@ -6,6 +6,15 @@ const inline = x => JSON.stringify(x).replace(/</g, '\\u003c');
 const asset = (name,type) => 'data:'+type+';base64,'+
   fs.readFileSync(path.resolve(__dirname,'../ui/parts',name)).toString('base64');
 function build(file = null) {
+  const serial='evidence/qnx/serial.txt';
+  let target=null;
+  if(fs.existsSync(path.resolve(__dirname,'..',serial))) {
+    const {pair,study}=require('./serial').parseSerial(read(serial));
+    // Keep the single-server view separate from the driver. Including sender
+    // names there would give a misleading answer to "Which sensor was first?".
+    const server=log=>log.trimEnd().split('\n').filter(l=>l.startsWith('RLP1 ')||l==='RL watchdog expired').join('\n')+'\n';
+    target={study,captures:{before:server(pair.before),after:server(pair.after)}};
+  }
   const samples = [
     ['pair', 'Sensor pairing'], ['cycle', 'Nested callback'], ['pulse', 'Pulse handling'],
     ['duplicate', 'Stale alias'], ['workers', 'Shared workers']
@@ -17,6 +26,7 @@ function build(file = null) {
     'globalThis.RSSamples=' + inline(samples) + ';',
     'globalThis.RSCaptures=' + inline({before:read('evidence/before.rlp'),after:read('evidence/after.rlp')}) + ';',
     'globalThis.RSStudy=' + inline(require('./order-study').checkReport(JSON.parse(read('evidence/order-study.json')))) + ';',
+    'globalThis.RSGuest=' + inline(target) + ';',
     'globalThis.RSNative=' + inline({ header: read('native/replylab.h'), capture: read('native/capture.h'), probe: read('native/replylab_probe.h'), license:read('LICENSE') }) + ';',
     'globalThis.RSStudyKit=' + inline(require('./order-study').kitFiles()) + ';',
     ...['src/parser.js','src/checker.js','src/repair.js','src/target.js','src/audit.js','src/align.js','src/verify.js','ui/kit.js','ui/flow.js','ui/app.js'].map(read)

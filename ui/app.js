@@ -420,6 +420,20 @@
   on('home',()=>{showBench();draw()});
   on('learn',()=>lesson(chapter));
   let captureInput=null;
+  const hostRun={study:RSStudy,captures:RSCaptures};
+  let example=RSGuest&&!location.hash.startsWith('#host-')?RSGuest:hostRun;
+  const exampleHash=()=>RSGuest&&example===hostRun?'#host-':'#';
+  function platformPicker(label,locked=false){
+    return !RSGuest||locked?'<span class="runPlatform">'+esc(label)+'</span>':
+      btn(esc(label)+icon('chevron',15),'sourcePicker','runPlatform outline');
+  }
+  function bindPicker(reopen) {
+    if(!$('sourcePicker'))return;
+    $('sourcePicker').title='Change recording source';
+    on('sourcePicker',()=>menu('sourcePicker',[RSGuest,hostRun].map(group=>[
+      esc(group.study.platform),()=>{example=group;reopen()},example===group?'Selected':''
+    ])));
+  }
   function findOrders(which,data) {
     if(which==='local' && editing && $('editor').value!==item.src) {
       modal('<h2>Check the edited source first</h2><p>Run Check in the workbench, then reopen this capture to compare the new slice.</p>');
@@ -447,15 +461,15 @@
     });
   }
   function captureView(which='before',offset=0) {
-    const data=which==='local'?captureInput.text:RSCaptures[which];
+    const data=which==='local'?captureInput.text:example.captures[which];
     let r;
     try{r=RSAudit.audit(data)}catch(e){modal('<h2>Could not read capture</h2><p>'+esc(e.message)+'</p>');return}
     stop();hidden('bench',true);hidden('lab',true);hidden('logview',false);
     $('captures').classList.add('active');$('home').classList.remove('active');$('learn').classList.remove('active');
     const detail=r.status==='balanced'?'All recorded requests received a reply or an error.':
         !r.complete?'The log ends with incomplete evidence. An open ID alone cannot prove a hang.':'Review the open requests and failed calls at the session boundary.';
-    const source=which==='local'?captureInput.name:'Linux pthread test double';
-    if(location.protocol!=='blob:') history.replaceState(null,'','#captures');
+    const source=which==='local'?captureInput.name:example.study.platform;
+    if(location.protocol!=='blob:') history.replaceState(null,'',exampleHash()+'captures');
     const label=r.status==='balanced'?'Balanced':r.status==='unknown'?'Incomplete capture':'Needs review';
     const per=40, rows=r.rows.slice(offset,offset+per);
     const file=e=>esc(e.file)+':'+e.line;
@@ -468,13 +482,14 @@
         '<div class="thread">T'+esc(q.thread)+(t&&t.thread!==q.thread?' → T'+esc(t.thread):'')+'</div></div>';
     }).join('');
     $('logview').innerHTML='<div class="top"><div class="choose"><h1>Reply ledger</h1><span class="badge '+(r.status==='balanced'?'good':'')+'">'+label+'</span></div><div class="btns logActions">'+btn(icon('layers')+'12 runs','runs','outline')+btn('Get probe','probe','outline')+btn(icon('folder')+'Open log','openLog','primary')+'<input type="file" hidden id="logFile"></div></div>'+
-      '<div class="ledger"><section><div class="logbar"><div class="btns">'+['before','after',...(captureInput?['local']:[])].map(k=>btn(k==='before'?'Before':k==='after'?'After':'My log','log'+k,k===which?'primary':'plain')).join('')+'</div><span>'+esc(source)+'</span></div>'+
+      '<div class="ledger"><section><div class="logbar"><div class="btns">'+['before','after',...(captureInput?['local']:[])].map(k=>btn(k==='before'?'Before':k==='after'?'After':'My log','log'+k,k===which?'primary':'plain')).join('')+'</div>'+platformPicker(source,which==='local')+'</div>'+
       '<div class="receipts">'+(cards||'<p>Empty session</p>')+'</div>'+
       (r.rows.length>per?'<div class="btns">'+btn('Previous','earlier')+(offset+1)+' – '+(offset+rows.length)+btn('Next','later')+'</div>':'')+
       '<div class="logfoot">'+esc(detail)+(r.problems.length?' '+esc(r.problems[0].reason)+'.':'')+'</div></section>'+
       '<aside><h2>Recorded calls</h2>'+[[r.received,'Requests'],[r.settled,'Settled'],[r.pulses,'Pulses'],[r.open,'Open IDs'],[r.errors,'Call errors']].map(([x,k])=>'<div><span>'+k+'</span><b>'+x+'</b></div>').join('')+
       btn(icon('layers')+'Find orders','findOrders','primary')+btn('View records','viewRecords','plain')+'</aside></div>';
     on('runs',()=>studyView());
+    bindPicker(()=>captureView(which));
     on('findOrders',()=>findOrders(which,data));
     on('logbefore',()=>captureView('before'));on('logafter',()=>captureView('after'));
     if(captureInput)on('loglocal',()=>captureView('local'));
@@ -544,7 +559,7 @@
   function studyView(selected=2) {
     stop();hidden('bench',true);hidden('lab',true);hidden('logview',false);
     $('captures').classList.add('active');$('home').classList.remove('active');$('learn').classList.remove('active');
-    const study=importedStudy || RSStudy;
+    const study=importedStudy || example.study;
     const {records}=study, platform=(importedStudy?'From files · ':'')+study.platform;
     const pair=sampleBy('pair'), original=R.analyze(pair.src);
     const patched={...pair,label:'Sensor pairing · repaired',file:'patched.slice.c',src:original.fix.code};
@@ -558,13 +573,14 @@
     };
     const rows=left.map(({order},i)=>'<div class="studyRow"><div class="runOrder">'+
       order.map(actor).join(icon('arrow',16))+'</div>'+cell(i*2)+cell(i*2+1)+'</div>').join('');
-    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Six arrival orders</h1><span class="runPlatform">'+esc(platform)+'</span></div>'+
+    $('logview').innerHTML='<div class="top"><div class="choose"><h1>Six arrival orders</h1>'+platformPicker(platform,!!importedStudy)+'</div>'+
       '<div class="btns logActions">'+btn('Reply ledger','ledgerBack','outline')+
       btn(importedStudy?'Use sample':'Repeat','repeatStudy','outline')+btn(icon('down')+'All records','studyFile','primary')+'</div></div>'+
       '<div class="study"><section class="panel flow"><div class="studyRow studyTitles"><h2>Completed runs</h2>'+
       ['Before','After'].map((name,i)=>'<div>'+name+'<b>'+count(i)+'<span> / 6</span></b></div>').join('')+'</div>'+
       rows+'</section><section class="panel runDetail" id="runDetail" aria-live="polite"></section></div>';
     on('ledgerBack',()=>captureView(captureInput?'local':'before'));
+    bindPicker(()=>studyView(selected));
     on('repeatStudy',()=>{
       if(importedStudy){importedStudy=null;studyView()}
       else repeatStudy(original);
@@ -576,7 +592,8 @@
       const title=log.open?'Two requests still open':'Both clients got a reply';
       const explanation=log.open?'The watchdog stopped the process after five seconds. Neither sender returned.':
         'Both sends returned zero. All four tasks finished.';
-      if(location.protocol!=='blob:') history.replaceState(null,'',importedStudy?'#captures':'#runs/'+row.name);
+      selected=i;
+      if(location.protocol!=='blob:') history.replaceState(null,'',exampleHash()+(importedStudy?'captures':'runs/'+row.name));
       $('logview').querySelectorAll('[data-run]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.run===i)));
       const each=log.rows.map(({receive:q,settle:t},k)=>{
         const pulse=q.op==='PULSE', label=pulse?'Pulse':t?'Replied':'Open';
@@ -699,8 +716,8 @@
   const hash=location.hash;
   load(samples[0]);
   if(hash==='#codelab') lesson(0);
-  if(hash==='#captures') captureView();
-  const runLink=/^#runs(?:\/([1-6])-(before|after))?$/.exec(hash);
+  if(/^#(?:host-)?captures$/.test(hash)) captureView();
+  const runLink=/^#(?:host-)?runs(?:\/([1-6])-(before|after))?$/.exec(hash);
   if(runLink)studyView(runLink[1]?(+runLink[1]-1)*2+Number(runLink[2]==='after'):2);
   new ResizeObserver(()=>{if(!$('bench').hidden)draw()}).observe($('stage'));
 })();

@@ -6,14 +6,14 @@ Reverse the two sensors. Then move the timer to either end. This gives six order
 
 ![Select a run to compare the recorded requests to the model](../media/runs.png)
 
-The committed study used a Linux pthread test double. It exercises the exported C and the gate with real threads on the host. It supplies no QNX kernel measurements.
+The default study ran on QNX OS 8.0.0 x86-64 under QEMU. The [serial transcript](../evidence/qnx/serial.txt) starts with a separate test pair, followed by twelve runs for the table. [Rebuild the guest](serial.md) to collect all fourteen. Use the platform selector to inspect the same row in the independent [Linux pthread study](../evidence/order-study.json).
 
 ## Examine one result
 
 - **View log** opens the driver and server records. Every positive receive ID in a completed run has a successful reply. The timer appears as a pulse with ID zero.
 - **Model replay** selects the corresponding C slice and arrival order. The model queues the producers first. The experiment gates their deliveries. The replay describes the same order without claiming that the kernel scheduled every thread the same way.
 - **C pair** downloads both standalone programs for this row. The SHA-256 digests of the two sources match those in **All records**. The trace in the ZIP describes the original program.
-- **All records** downloads the same [JSON study](../evidence/order-study.json) as the repository. Save it in the checkout and run `node scripts/order-study.js verify study.json` to repeat the consistency checks.
+- **All records** downloads the selected study, which defaults to the [QNX results](../evidence/qnx/order-study.json). Save it in the checkout and run `node scripts/order-study.js verify study.json` to repeat the consistency checks.
 
 ## Run on Linux
 

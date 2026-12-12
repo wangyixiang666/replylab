@@ -1,6 +1,6 @@
 # Reproduce a delivery order on QNX 8.0
 
-The host workbench runs on Windows or Linux without a target. This optional experiment requires a licensed **QNX SDP 8.0** development environment and a **QNX OS 8.0 x86-64** target on supported hardware or in a VM. The target path has been exercised against the Linux test double. Native compilation and execution remain unverified.
+The host workbench runs on Windows or Linux without a target. This optional experiment requires a licensed **QNX SDP 8.0** development environment and a **QNX OS 8.0 x86-64** target on supported hardware or in a VM. We compiled the pairing example with `qcc` and ran it on QNX OS 8.0.0 in QEMU. The [serial guide](serial.md) reproduces this exact experiment in a self-contained boot image. The steps below also work with an existing target that has a writable filesystem.
 
 ## Generate a pair
 

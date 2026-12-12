@@ -359,6 +359,8 @@ dialog[open]{animation:present .21s ease-out}
  .ledger section{padding:12px}
 }
 .runPlatform{font-size:15px;color:var(--sub);font-weight:600}
+button.runPlatform{padding:0 12px;height:37px;font-size:14px;font-weight:650}
+button.runPlatform svg{color:var(--green)}
 .study{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(412px,1fr);gap:22px}
 .study .flow{padding:6px clamp(18px,1.9vw,32px) 13px}
 .studyRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,clamp(90px,7.6vw,128px));gap:12px;min-height:68px;flex:1;align-items:center;border-top:1px solid #ecfffb21}

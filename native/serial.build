@@ -1,0 +1,45 @@
+[image=0x1400000]
+[virtual=x86_64,multiboot +compress] boot = {
+    startup-x86 -v -D8250..115200
+    PATH=/proc/boot:/bin
+    LD_LIBRARY_PATH=/proc/boot
+    procnto-smp-instr
+}
+[+script] .script = {
+    TERM=qansi
+    devc-ser8250 -b 115200 3f8,4 &
+    waitfor /dev/ser1 10
+    reopen /dev/ser1
+    pipe
+    [+session] ksh /proc/boot/exercise.sh
+}
+[type=link] /bin/sh=/proc/boot/ksh
+[type=link] /tmp=/dev/shmem
+libc.so
+libgcc_s.so.1
+/usr/lib/ldqnx-64.so.2=ldqnx-64.so.2
+libm.so
+libz.so
+libtracelog.so.1
+libsecpol.so.1
+libfsnotify.so.1
+devc-ser8250
+pipe
+ksh
+pidin
+toybox
+[perms=0555] exercise.sh=./exercise.sh
+[perms=0555] before=./before
+[perms=0555] after=./after
+[perms=0555] 1-before=./1-before
+[perms=0555] 1-after=./1-after
+[perms=0555] 2-before=./2-before
+[perms=0555] 2-after=./2-after
+[perms=0555] 3-before=./3-before
+[perms=0555] 3-after=./3-after
+[perms=0555] 4-before=./4-before
+[perms=0555] 4-after=./4-after
+[perms=0555] 5-before=./5-before
+[perms=0555] 5-after=./5-after
+[perms=0555] 6-before=./6-before
+[perms=0555] 6-after=./6-after

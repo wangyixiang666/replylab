@@ -6,4 +6,8 @@ node_modules/
 __pycache__/
 *.log
 *.sarif
+*.ifs
+qnx-lab/
+replay-results/
+my-results/
 .DS_Store
